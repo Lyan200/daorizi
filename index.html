@@ -72,6 +72,9 @@ body{
 .cd.now b{color:var(--today)}
 .it.late{background:#FFFCFB;box-shadow:inset 3px 0 0 var(--late),var(--sh-card)}
 .it.now{background:var(--today-tint);box-shadow:inset 3px 0 0 var(--today),var(--sh-card)}
+/* 刚记下的那张卡轻轻亮一下，告诉人它落在哪 */
+.it.hl{animation:hlpulse 1.6s var(--ease)}
+@keyframes hlpulse{0%{outline:2px solid rgba(180,85,47,.55);outline-offset:0}70%{outline:2px solid rgba(180,85,47,.18);outline-offset:2px}100%{outline:2px solid rgba(180,85,47,0);outline-offset:3px}}
 
 /* 分类胶囊：浅底未选 / 深底选中；4+4 或 4+3，末行居中且等宽 */
 .pick{margin-top:28px;padding-top:22px;border-top:1px solid var(--line)}
@@ -109,8 +112,8 @@ body{
 .custom:active{background:var(--surface-2)}
 
 /* 空状态：虚线纸片 + 本地存储说明 */
-.empty{margin-top:16px;padding:22px 16px 18px;background:var(--surface-3);
-  border:1px dashed var(--line-strong);border-radius:var(--r-card);text-align:left}
+.empty{margin-top:24px;padding:20px 16px 16px;background:var(--surface-3);
+  border:1px solid var(--line);border-radius:var(--r-card);text-align:left}
 .empty .tag{font-size:15px;line-height:24px;color:var(--ink);font-weight:600;margin-bottom:8px}
 .empty .ee{font-size:15px;line-height:24px;color:var(--ink-2)}
 .empty .eg{font-size:13.5px;line-height:20px;color:var(--ink-3);margin-top:4px}
@@ -211,7 +214,8 @@ body{
 #listen .lt.wait::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;
   background:var(--main);margin-right:8px;vertical-align:1px;animation:ltpulse 1.2s ease-in-out infinite}
 @keyframes ltpulse{0%,100%{opacity:.25;transform:scale(.86)}50%{opacity:.9;transform:scale(1)}}
-@media (prefers-reduced-motion:reduce){#listen .lt.wait::before{animation:none;opacity:.85}}
+@media (prefers-reduced-motion:reduce){#listen .lt.wait::before{animation:none;opacity:.85}
+  .it.hl{animation:none;outline:2px solid rgba(180,85,47,.5);outline-offset:1px}}
 #listen .lb{display:flex;gap:9px;margin-top:12px}
 #listen .lb button{flex:1;height:48px;border-radius:12px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}
 #listen .lb .c{border:1px solid var(--line-strong);background:var(--surface);color:var(--ink)}
@@ -254,7 +258,7 @@ var CATS={
   plant: {n:'花草', cl:'#E8F0E4', cd:'#456F43', h:'花'},
   tank:  {n:'鱼缸', cl:'#E2EFF4', cd:'#2F6E86', h:'鱼'},
   home:  {n:'家里', cl:'#ECEBF6', cd:'#5C5F96', h:'家'},
-  car:   {n:'车',   cl:'#E8EBEF', cd:'#4A5259', h:'车'},
+  car:   {n:'车',   cl:'#E2DFD9', cd:'#4A5259', h:'车'},
   money: {n:'钱',   cl:'#F7EEDA', cd:'#86610F', h:'钱'},
   health:{n:'健康', cl:'#F8E6EA', cd:'#9E3F55', h:'健'},
   day:   {n:'日子', cl:'#F4E4F7', cd:'#7A5A8C', h:'日'}
@@ -445,12 +449,14 @@ function render(){
   var bd=document.getElementById('bardate');
   if(bd) bd.textContent=(t.getMonth()+1)+'月'+t.getDate()+'日 '+WK[t.getDay()];
 
+  var dones=S.items.filter(function(x){return x.done;});
+
   /* 一件都没有时的说明：现在模板就铺在首页，这句放到模板下面 */
   var tip='';
-  if(!rows.length){
+  if(!rows.length && !dones.length){
     tip='<div class="empty"><div class="tag">只记上一次，剩下的替你数</div>'+
        '<div class="ee">上面挑一件就行，或者按左下角的麦克风说一句。</div>'+
-       '<div class="eg">疫苗、浇花、换滤芯、还款、生日……</div>'+
+       '<div class="eg">说不准哪天，就按麦克风说「三天后交物业费」。</div>'+
        '<div class="foot">记的东西只存在这台手机上，不上传、不联网也能用。</div></div>';
   }else{
     h+=groupHTML('late',g.late,'已经晚了');
@@ -459,7 +465,6 @@ function render(){
     h+=groupHTML('later',g.later,'以后');
   }
 
-  var dones=S.items.filter(function(x){return x.done;});
   if(dones.length){
     h+='<div class="fold"><button data-act="toggle-done" id="foldbtn">已完成的 '+dones.length+' 件 · 展开</button></div>';
     h+='<div id="donelist" style="display:none">';
@@ -498,7 +503,7 @@ function tplCycle(tp){ return cycleName(tp.mode,tp.every); }
 function pickerHTML(head){
   var k=curCat, keys=Object.keys(CATS);
   var h='<div class="pick">';
-  if(head) h+='<div class="pick-h"><b>记一件要提醒的事</b><span>'+TPL.length+' 件常用</span></div>';
+  if(head) h+='<div class="pick-h"><b>记一件要提醒的事</b><span>'+TPL.length+' 件 · 按类挑</span></div>';
   else h+='<div class="pk-t">先挑一类</div>';
   h+='<div class="tabs">';
   for(var i=0;i<keys.length;i+=4){
@@ -557,6 +562,20 @@ function cycleShort(it){
   return base;
 }
 
+function revealCard(id){
+  var el=document.querySelector('#app .it[data-id="'+id+'"]');
+  if(!el) return;
+  var b=el.getBoundingClientRect(), top=70, bot=window.innerHeight-88;
+  if(b.top<top || b.bottom>bot){
+    var y=window.scrollY+b.top-top-10;
+    try{ window.scrollTo({top:y,behavior:'smooth'}); }catch(e){ window.scrollTo(0,y); }
+  }
+  el.classList.remove('hl');
+  void el.offsetWidth;
+  el.classList.add('hl');
+  setTimeout(function(){ el.classList.remove('hl'); },1700);
+}
+
 function cardHTML(r){
   var x=r.x, c=CATS[x.cat]||CATS.day;
   var cls = r.left<0?'late':(r.left===0?'now':'');
@@ -606,7 +625,7 @@ function renderForm(){
   if(!f.dom) f.dom=parse(f.last).getDate();
   var c=CATS[f.cat]||CATS.day;
 
-  var h='<div class="sh-h"><h2>'+(f._new?'加一件事':'改一下')+'</h2><button class="x" data-act="close">×</button></div><div class="sh-b">';
+  var h='<div class="sh-h"><h2>'+(f._new?'记一件事':'改一下')+'</h2><button class="x" data-act="close">×</button></div><div class="sh-b">';
 
   h+='<div class="fld"><label>做什么</label><input id="f-title" type="text" placeholder="比如：打疫苗、浇花、还房贷" value="'+esc(f.title||'')+'"></div>';
   if(f._vh) h+='<div class="hint" style="margin:-8px 0 14px">点一下输入框，用手机键盘上的麦克风说话，文字会自己填进来。</div>';
@@ -785,7 +804,7 @@ document.addEventListener('click',function(e){
     else S.items.push(F);
     save(); closeSheet(); render(); toast('记好了，下次是 '+fmt(nextOf(F)));
     /* 模板就在首页下方，记完把新卡片送到眼前，别让人自己往回滚 */
-    if(wasNew){ try{ window.scrollTo({top:0,behavior:'smooth'}); }catch(e){ window.scrollTo(0,0); } }
+    if(wasNew) revealCard(F.id);
     return;
   }
   if(act==='open'){ sheetItem(id); return; }
@@ -1045,7 +1064,7 @@ function addFromVoice(txt){
   var dup=S.items.filter(function(x){ return !x.done && x.title===it.title && (x.who||'')===(it.who||''); })[0];
   if(dup){ toast('「'+it.title+'」已经记着了'); sheetItem(dup.id); return; }
   S.items.push(it); save(); render();
-  try{ window.scrollTo({top:0,behavior:'smooth'}); }catch(e){ window.scrollTo(0,0); }
+  revealCard(it.id);
   toast('记上了：'+it.title+(it.who?'（'+it.who+'）':'')+' · '+
         (it.mode==='once'?'定在 '+fmtShort(parse(it.due)):cycleText(it)));
 }
