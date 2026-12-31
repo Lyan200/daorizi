@@ -116,7 +116,7 @@ body{
 /* 已完成 */
 .fold{margin-top:26px;text-align:center}
 .fold button{background:none;border:0;color:var(--ink-3);font-size:13px;padding:0 12px;min-height:44px;font-family:inherit}
-.done-it{display:flex;align-items:center;gap:6px;padding:2px 4px;border-bottom:1px solid var(--line);font-size:14px;background:#FBF6EF}
+.done-it{display:flex;align-items:center;gap:6px;padding:2px 4px;border-bottom:1px solid var(--line);font-size:14px;background:#F5EFE5}
 .done-it .dt{flex:1;text-decoration:line-through;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink-2)}
 .done-it .dd{color:var(--ink-3);font-size:12.5px;flex:none}
 .done-it button{border:0;background:none;color:var(--ink-2);font-size:13px;font-family:inherit;
@@ -151,7 +151,7 @@ body{
 .seg button.on{background:var(--surface);color:var(--main-deep);font-weight:600;box-shadow:var(--sh-card)}
 .chips{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 .chips button{border:1px solid var(--line-strong);background:var(--surface);border-radius:var(--r-pill);
-  min-height:44px;padding:0 14px;font-size:13.5px;color:var(--ink-2);font-family:inherit;cursor:pointer}
+  min-height:44px;padding:0 11px;font-size:13.5px;color:var(--ink-2);font-family:inherit;cursor:pointer}
 .chips button:active{background:var(--surface-2)}
 .row2{display:flex;gap:10px}
 .row2>*{flex:1}
@@ -547,7 +547,7 @@ function renderForm(){
   if(f.mode==='repeat'){
     h+='<div class="fld"><label>隔几天</label><input id="f-every" type="number" inputmode="numeric" min="1" value="'+esc(f.every||30)+'">'+
        '<div class="chips"><button data-act="preset" data-v="1">每天</button><button data-act="preset" data-v="3">每 3 天</button>'+
-       '<button data-act="preset" data-v="7">每周</button><button data-act="preset" data-v="30">每月一次</button></div></div>';
+       '<button data-act="preset" data-v="7">每周</button><button data-act="preset" data-v="30">每 30 天</button></div></div>';
   }
   if(f.mode==='monthly'){
     h+='<div class="fld"><label>每月几号</label><input id="f-dom" type="number" inputmode="numeric" min="1" max="31" value="'+esc(f.dom||1)+'"></div>';
