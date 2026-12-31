@@ -8,7 +8,7 @@
 <style>
 :root{
   --bg:#FAF7F2;--card:#fff;--ink:#2E2723;--ink2:#6B5E52;--ink3:#75695D;
-  --line:#EDE4D8;--main:#B4552F;--red:#BE3A2B;--amber:#D0851F;--ok:#6E9B62;
+  --line:#EDE4D8;--main:#B4552F;--red:#BE3A2B;--amber:#9E600F;--ok:#6E9B62;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
@@ -46,8 +46,9 @@ body{
 .bd{flex:1;min-width:0}
 .t{font-size:16px;font-weight:600;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .who{color:var(--ink2);font-weight:500;font-size:14px}
-.m{font-size:13.5px;color:var(--ink3);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cd{flex:none;text-align:right;min-width:52px}
+/* 副标题允许换行：320 宽也不丢「每 N 天 / 每月几号」 */
+.m{font-size:13.5px;color:var(--ink3);margin-top:3px;line-height:1.45;overflow-wrap:break-word}
+.cd{flex:none;text-align:right;min-width:46px}
 .cd b{display:block;font-size:19px;font-weight:700;line-height:1.15;letter-spacing:-.01em}
 .cd span{font-size:11.5px;color:var(--ink3);display:block;margin-top:1px}
 .cd.late b{color:var(--red)}
@@ -72,9 +73,11 @@ body{
 
 /* done fold */
 .fold{margin-top:26px;text-align:center}
-.fold button{background:none;border:0;color:var(--ink3);font-size:13px;padding:8px 12px}
-.done-it{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line);opacity:.55;font-size:14px}
-.done-it .dt{flex:1;text-decoration:line-through}
+.fold button{background:none;border:0;color:var(--ink3);font-size:13px;padding:0 12px;min-height:44px;font-family:inherit}
+.done-it{display:flex;align-items:center;gap:6px;padding:4px 4px;border-bottom:1px solid var(--line);opacity:.62;font-size:14px}
+.done-it .dt{flex:1;text-decoration:line-through;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.done-it .dd{color:var(--ink3);font-size:12.5px;flex:none}
+.done-it button{border:0;background:none;color:var(--ink2);font-size:13px;min-height:44px;padding:0 8px;font-family:inherit}
 
 /* fab */
 .fab{position:fixed;left:0;right:0;bottom:0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));
@@ -94,15 +97,18 @@ body{
   padding-bottom:calc(18px + env(safe-area-inset-bottom))}
 #sheet.on{transform:translateY(0)}
 .sh-h{position:sticky;top:0;background:var(--bg);padding:16px 20px 10px;display:flex;align-items:center;justify-content:space-between;z-index:2}
-.sh-h h2{margin:0;font-size:17px;font-weight:650}
-.sh-h .x{border:0;background:none;color:var(--ink3);font-size:24px;line-height:1;padding:2px 6px;cursor:pointer}
+.sh-h h2{margin:0;font-size:17px;font-weight:650;min-width:0}
+.sh-h .x{border:0;background:none;color:var(--ink2);font-size:26px;line-height:1;width:44px;height:44px;
+  display:flex;align-items:center;justify-content:center;margin:-10px -10px -10px 0;cursor:pointer;flex:none}
 .sh-b{padding:0 20px 20px}
 
-/* tabs：7 个分类全部露出来，放不下就换行，不做横向滚动 */
-.tabs{display:flex;flex-wrap:wrap;gap:7px;padding:2px 0 14px}
-.tab{flex:0 0 auto;border:1px solid var(--line);background:#fff;color:var(--ink2);
-  border-radius:999px;padding:9px 15px;font-size:13.5px;cursor:pointer;min-height:38px}
-.tab.on{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:600}
+/* tabs：固定一行 4 个，7 个分类永远 4+3，不裁不滚；>=480 一行 7 个 */
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;padding:2px 0 14px}
+@media (min-width:400px){.tabs{grid-template-columns:repeat(7,1fr)}}
+.tab{display:flex;align-items:center;justify-content:center;border:1px solid var(--line);background:#fff;
+  color:var(--ink2);border-radius:999px;padding:0 6px;font-size:13.5px;cursor:pointer;
+  min-height:44px;font-family:inherit}
+.tab.on{color:#fff;font-weight:600}
 
 /* tpl grid */
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
@@ -140,9 +146,8 @@ body{
 /* 矮屏幕：压缩表单，让「保存」不用滚很远 */
 @media (max-height:660px){
   .fld{margin-bottom:10px}
-  .fld input,.fld select{height:42px}
+  .fld input,.fld select{height:44px}
   .sh-h{padding:12px 20px 6px}
-  .seg button{height:40px}
 }
 .sh-f{position:sticky;bottom:0;background:var(--bg);padding:8px 0 2px}
 </style>
@@ -159,14 +164,15 @@ body{
 /* ---------- 常量 ---------- */
 var KEY='daorizi.v1';
 var DAY=86400000;
+/* c = 图标底色（浅、好认）；d = 选中态底色（深，白字对比度 ≥4.5:1） */
 var CATS={
-  pet:  {n:'宠物', c:'#E8865A', h:'宠'},
-  plant:{n:'花草', c:'#6E9B62', h:'花'},
-  tank: {n:'鱼缸', c:'#4A8FA8', h:'鱼'},
-  home: {n:'家里', c:'#7C88B8', h:'家'},
-  car:  {n:'车',   c:'#5D6670', h:'车'},
-  money:{n:'钱',   c:'#C9A227', h:'钱'},
-  day:  {n:'日子', c:'#B4552F', h:'日'}
+  pet:  {n:'宠物', c:'#E8865A', d:'#A84E24', h:'宠'},
+  plant:{n:'花草', c:'#6E9B62', d:'#4C7440', h:'花'},
+  tank: {n:'鱼缸', c:'#4A8FA8', d:'#316A80', h:'鱼'},
+  home: {n:'家里', c:'#7C88B8', d:'#4E5A8A', h:'家'},
+  car:  {n:'车',   c:'#5D6670', d:'#3E454D', h:'车'},
+  money:{n:'钱',   c:'#C9A227', d:'#8A670D', h:'钱'},
+  day:  {n:'日子', c:'#B4552F', d:'#A34722', h:'日'}
 };
 var TPL=[
   {cat:'pet',  t:'疫苗',       mode:'repeat', every:365},
@@ -357,9 +363,13 @@ function render(){
     h+='<div class="fold"><button data-act="toggle-done" id="foldbtn">已完成的 '+dones.length+' 件 · 展开</button></div>';
     h+='<div id="donelist" style="display:none">';
     dones.forEach(function(x){
+      var dd=x.doneAt?('完成 '+(function(s){
+        var p=s.split('-'); return (+p[1])+'月'+(+p[2])+'日';
+      })(x.doneAt)):'';
       h+='<div class="done-it"><span class="dt">'+esc(x.title)+(x.who?' · '+esc(x.who):'')+'</span>'+
-         '<button class="x" data-act="undone" data-id="'+x.id+'" style="border:0;background:none;color:#ADA095;font-size:13px">恢复</button>'+
-         '<button class="x" data-act="del" data-id="'+x.id+'" style="border:0;background:none;color:#ADA095;font-size:13px">删除</button></div>';
+         (dd?'<span class="dd">'+dd+'</span>':'')+
+         '<button data-act="undone" data-id="'+x.id+'">恢复</button>'+
+         '<button data-act="del" data-id="'+x.id+'">删除</button></div>';
     });
     h+='</div>';
   }
@@ -376,7 +386,7 @@ function pickerHTML(){
   h+='<div class="tabs">';
   Object.keys(CATS).forEach(function(kk){
     h+='<button class="tab '+(kk===k?'on':'')+'" data-act="cat" data-cat="'+kk+'"'+
-       (kk===k?' style="background:'+CATS[kk].c+';border-color:'+CATS[kk].c+'"':'')+'>'+CATS[kk].n+'</button>';
+       (kk===k?' style="background:'+CATS[kk].d+';border-color:'+CATS[kk].d+'"':'')+'>'+CATS[kk].n+'</button>';
   });
   h+='</div>';
   h+='<div class="grid">';
@@ -415,7 +425,7 @@ function cardHTML(r){
   if(r.left<0){ num=0-r.left; unit='天前'; }
   else if(r.left===0){ num='今天'; unit=''; }
   else { num=r.left; unit='天后'; }
-  var m='下次 '+fmt(r.n)+' · '+cycleText(x);
+  var m=(x.mode==='once'?'定在 ':'下次 ')+fmt(r.n)+' · '+cycleText(x);
   return '<div class="it '+cls+'" data-act="open" data-id="'+x.id+'">'+
     '<div class="ic" style="background:'+c.c+'">'+c.h+'</div>'+
     '<div class="bd"><div class="t">'+esc(x.title)+(x.who?' <span class="who">· '+esc(x.who)+'</span>':'')+'</div>'+
@@ -496,10 +506,15 @@ function sheetItem(id){
   var c=CATS[it.cat]||CATS.day;
   var n=nextOf(it), left=diff(today(),n);
   var h='<div class="sh-h"><h2>'+esc(it.title)+(it.who?' · '+esc(it.who):'')+'</h2><button class="x" data-act="close">×</button></div><div class="sh-b">';
+  var cyc=cycleText(it);
+  if(it.mode==='yearly'){
+    var lb=parse(it.last||ymd(today()));
+    cyc='每年 '+(lb.getMonth()+1)+'月'+lb.getDate()+'日';
+  }
   h+='<div style="display:flex;align-items:center;gap:12px;padding:2px 0 16px">'+
      '<div class="ic" style="background:'+c.c+'">'+c.h+'</div>'+
      '<div><div style="font-size:15px;font-weight:600">'+(left<0?(0-left)+' 天前就该做了':left===0?'今天要做':left+' 天后')+'</div>'+
-     '<div style="font-size:12.5px;color:var(--ink3)">下次 '+fmt(n)+' · '+cycleText(it)+'</div></div></div>';
+     '<div style="font-size:12.5px;color:var(--ink3)">'+(it.mode==='once'?'定在 ':'下次 ')+fmt(n)+' · '+cyc+'</div></div></div>';
   h+='<button class="sub" data-act="did" data-id="'+it.id+'">今天做完了</button>';
   h+='<button class="sub ghost" style="margin-top:9px" data-act="edit" data-id="'+it.id+'">改一下</button>';
   h+='<button class="sub ghost danger" style="margin-top:9px" data-act="del" data-id="'+it.id+'">删掉</button>';
@@ -628,8 +643,9 @@ function collectForm(){
   if(!F) return;
   var t=g('f-title'); if(t!==null) F.title=t;
   var w=g('f-who'); if(w!==null) F.who=w;
-  var e=g('f-every'); if(e!==null) F.every=parseInt(e,10)||30;
-  var d=g('f-dom'); if(d!==null) F.dom=Math.min(31,Math.max(1,parseInt(d,10)||1));
+  /* 原样收，不在输入层悄悄改成 30 / 31，留到保存时校验提示 */
+  var e=g('f-every'); if(e!==null) F.every=e;
+  var d=g('f-dom'); if(d!==null) F.dom=d;
   var l=g('f-last'); if(l!==null) F.last=l;
   var du=g('f-due'); if(du!==null) F.due=du;
 }
