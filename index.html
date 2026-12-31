@@ -723,10 +723,23 @@ document.addEventListener('click',function(e){
 
   if(act==='close'){ closeSheet(); return; }
   if(act==='add'){
-    /* 模板已经铺在首页，按钮把人带到那一块，不再开重复的第二层 */
+    /* 模板就在眼前就直接开「记一件事」；还在屏幕外面才先把人带过去 */
     var ps=document.getElementById('picks');
-    if(ps){ try{ ps.scrollIntoView({behavior:'smooth',block:'start'}); }catch(e){ ps.scrollIntoView(); } return; }
-    sheetPicker(); return;
+    if(ps){
+      var r=ps.getBoundingClientRect();
+      if(r.top>=window.innerHeight-120){
+        var gm=parseFloat(getComputedStyle(ps).scrollMarginTop)||0;
+        var ty=window.scrollY+r.top-gm;
+        var maxY=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
+        ty=Math.max(0,Math.min(ty,maxY));
+        if(Math.abs(ty-window.scrollY)>8){
+          try{ window.scrollTo({top:ty,behavior:'smooth'}); }catch(e){ window.scrollTo(0,ty); }
+          return;
+        }
+      }
+    }
+    sheetForm({id:uid(),title:'',who:'',cat:'day',mode:'repeat',every:30,last:ymd(today()),dom:today().getDate(),due:ymd(today()),note:''},true);
+    return;
   }
   if(act==='voice'){ voiceStart(); return; }
   if(act==='vstop'){ voiceStop(true); return; }
