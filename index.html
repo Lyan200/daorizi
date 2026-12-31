@@ -75,6 +75,9 @@ body{
 
 /* 分类胶囊：浅底未选 / 深底选中；4+4 或 4+3，末行居中且等宽 */
 .pick{margin-top:28px;padding-top:22px;border-top:1px solid var(--line)}
+/* 一件都没有时模板就是第一屏，别再画那条分界线 */
+#picks:first-child .pick{margin-top:10px;padding-top:0;border-top:0}
+#picks{scroll-margin-top:calc(66px + env(safe-area-inset-top))}
 .pick-h{display:flex;align-items:baseline;justify-content:space-between;padding:0 4px 12px}
 .pick-h b{font-size:15.5px;font-weight:650;letter-spacing:.02em}
 .pick-h span{font-size:12px;color:var(--ink-3)}
@@ -442,9 +445,11 @@ function render(){
   var bd=document.getElementById('bardate');
   if(bd) bd.textContent=(t.getMonth()+1)+'月'+t.getDate()+'日 '+WK[t.getDay()];
 
+  /* 一件都没有时的说明：现在模板就铺在首页，这句放到模板下面 */
+  var tip='';
   if(!rows.length){
-    h+='<div class="empty"><div class="tag">只记上一次，剩下的替你数</div>'+
-       '<div class="ee">点下面的 <b>＋ 记一件事</b>，或者按左边的麦克风说一句。</div>'+
+    tip='<div class="empty"><div class="tag">只记上一次，剩下的替你数</div>'+
+       '<div class="ee">上面挑一件就行，或者按左下角的麦克风说一句。</div>'+
        '<div class="eg">疫苗、浇花、换滤芯、还款、生日……</div>'+
        '<div class="foot">记的东西只存在这台手机上，不上传、不联网也能用。</div></div>';
   }else{
@@ -470,6 +475,10 @@ function render(){
     h+='</div>';
   }
 
+  /* 分类和模板直接铺在首页：打开就能点，不用先开弹层 */
+  h+='<div id="picks">'+pickerHTML(true)+'</div>';
+  h+=tip;
+
   app.innerHTML=h;
 }
 /* 周期文案只有这一份：模板格、卡片、详情都用它 */
@@ -486,10 +495,11 @@ function cycleName(mode,every){
   return '每 '+n+' 天';
 }
 function tplCycle(tp){ return cycleName(tp.mode,tp.every); }
-function pickerHTML(){
+function pickerHTML(head){
   var k=curCat, keys=Object.keys(CATS);
   var h='<div class="pick">';
-  h+='<div class="pk-t">先挑一类</div>';
+  if(head) h+='<div class="pick-h"><b>记一件要提醒的事</b><span>'+TPL.length+' 件常用</span></div>';
+  else h+='<div class="pk-t">先挑一类</div>';
   h+='<div class="tabs">';
   for(var i=0;i<keys.length;i+=4){
     var row=keys.slice(i,i+4);
@@ -575,7 +585,7 @@ function closeSheet(){
   setTimeout(function(){ if(!sheet.classList.contains('on')) sheet.innerHTML=''; },320);
 }
 
-/* 模板和分类现在收进弹层，首页只留清单 */
+/* 模板和分类直接铺在首页清单下面；弹层只在需要第二入口时用 */
 var curCat='pet', sheetMode='';
 
 /* 表单 */
@@ -692,7 +702,12 @@ document.addEventListener('click',function(e){
   var id=el.getAttribute('data-id');
 
   if(act==='close'){ closeSheet(); return; }
-  if(act==='add'){ sheetPicker(); return; }
+  if(act==='add'){
+    /* 模板已经铺在首页，按钮把人带到那一块，不再开重复的第二层 */
+    var ps=document.getElementById('picks');
+    if(ps){ try{ ps.scrollIntoView({behavior:'smooth',block:'start'}); }catch(e){ ps.scrollIntoView(); } return; }
+    sheetPicker(); return;
+  }
   if(act==='voice'){ voiceStart(); return; }
   if(act==='vstop'){ voiceStop(true); return; }
   if(act==='vok'){ voiceTake(); return; }
@@ -762,12 +777,15 @@ document.addEventListener('click',function(e){
       return;
     }
 
+    var wasNew=!!F._new;
     delete F._new; delete F._vh; delete F._domTouched;
     normalize(F);
     var ex=find(F.id);
     if(ex){ var i=S.items.indexOf(ex); S.items[i]=F; }
     else S.items.push(F);
     save(); closeSheet(); render(); toast('记好了，下次是 '+fmt(nextOf(F)));
+    /* 模板就在首页下方，记完把新卡片送到眼前，别让人自己往回滚 */
+    if(wasNew){ try{ window.scrollTo({top:0,behavior:'smooth'}); }catch(e){ window.scrollTo(0,0); } }
     return;
   }
   if(act==='open'){ sheetItem(id); return; }
@@ -1027,6 +1045,7 @@ function addFromVoice(txt){
   var dup=S.items.filter(function(x){ return !x.done && x.title===it.title && (x.who||'')===(it.who||''); })[0];
   if(dup){ toast('「'+it.title+'」已经记着了'); sheetItem(dup.id); return; }
   S.items.push(it); save(); render();
+  try{ window.scrollTo({top:0,behavior:'smooth'}); }catch(e){ window.scrollTo(0,0); }
   toast('记上了：'+it.title+(it.who?'（'+it.who+'）':'')+' · '+
         (it.mode==='once'?'定在 '+fmtShort(parse(it.due)):cycleText(it)));
 }
