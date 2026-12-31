@@ -593,23 +593,28 @@ function cardHTML(r){
 }
 
 /* ---------- 弹层 ---------- */
+var pageY=0;
 function openSheet(html){
   sheet.innerHTML=html;
+  pageY=window.scrollY||0;
+  document.body.style.overflow='hidden';
   mask.classList.add('on');
   sheet.classList.add('on');
   requestAnimationFrame(function(){ sheet.scrollTop=0; });
 }
 function closeSheet(){
+  document.body.style.overflow='';
   mask.classList.remove('on');
   sheet.classList.remove('on');
+  if(pageY && Math.abs(window.scrollY-pageY)>2){ try{ window.scrollTo({top:pageY,behavior:'auto'}); }catch(e){ window.scrollTo(0,pageY); } }
   setTimeout(function(){ if(!sheet.classList.contains('on')) sheet.innerHTML=''; },320);
 }
 
 /* 模板和分类直接铺在首页清单下面；弹层只在需要第二入口时用 */
-var curCat='pet', sheetMode='', catTouched=false;
+var curCat='pet', sheetMode='';
 
-/* 空白表单落在哪一类：手动选过分类就跟着那一类，否则用中性的「日子」 */
-function newCat(){ return (catTouched && CATS[curCat]) ? curCat : 'day'; }
+/* 空白表单落在首页当前选中的那一类，跟屏幕上亮着的胶囊保持一致 */
+function newCat(){ return CATS[curCat] ? curCat : 'day'; }
 
 /* 表单 */
 var F=null;
@@ -748,7 +753,7 @@ document.addEventListener('click',function(e){
   if(act==='vstop'){ voiceStop(true); return; }
   if(act==='vok'){ voiceTake(); return; }
   if(act==='cat'){
-    curCat=el.getAttribute('data-cat'); catTouched=true;
+    curCat=el.getAttribute('data-cat');
     if(sheetMode==='picker'){ sheetPicker(); return; }
     var sy=window.scrollY; render(); window.scrollTo(0,sy);
     return;
