@@ -27,7 +27,7 @@ body{
   font:16px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
   -webkit-font-smoothing:antialiased;
 }
-#app{max-width:560px;margin:0 auto;padding:12px var(--pad-x) calc(104px + env(safe-area-inset-bottom))}
+#app{max-width:560px;margin:0 auto;padding:12px var(--pad-x) calc(112px + env(safe-area-inset-bottom))}
 
 /* 头部：日期 / 品牌 / 小标 / 主句 四层 */
 .hd{padding:2px 4px 12px}
@@ -108,8 +108,9 @@ body{
 /* 空状态：虚线纸片 + 本地存储说明 */
 .empty{margin-top:16px;padding:22px 16px 18px;background:var(--surface-3);
   border:1px dashed var(--line-strong);border-radius:var(--r-card);text-align:left}
+.empty .tag{font-size:15px;line-height:24px;color:var(--ink);font-weight:600;margin-bottom:8px}
 .empty .ee{font-size:15px;line-height:24px;color:var(--ink-2)}
-.empty .eg{font-size:13.5px;line-height:20px;color:var(--ink-3);margin-bottom:4px}
+.empty .eg{font-size:13.5px;line-height:20px;color:var(--ink-3);margin-top:4px}
 .empty .ee b{color:var(--ink);font-weight:600}
 .empty .ee u{text-decoration:none;color:var(--main-deep);font-weight:600}
 .empty .foot{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);
@@ -136,7 +137,7 @@ body{
 .sh-h h2{margin:0;font-size:17px;line-height:24px;font-weight:600;min-width:0}
 .sh-h .x{border:0;background:none;color:var(--ink-2);font-size:26px;line-height:1;width:44px;height:44px;
   display:flex;align-items:center;justify-content:center;margin:-10px -10px -10px 0;cursor:pointer;flex:none;font-family:inherit}
-.sh-b{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 20px 18px}
+.sh-b{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 20px 16px}
 
 /* 表单 */
 .fld{margin-bottom:14px}
@@ -204,6 +205,10 @@ body{
 #listen.on{transform:translateY(0)}
 #listen .lt{font-size:16px;line-height:24px;font-weight:500;color:var(--ink);min-height:48px}
 #listen .lt.wait{color:var(--ink-3)}
+#listen .lt.wait::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;
+  background:var(--main);margin-right:8px;vertical-align:1px;animation:ltpulse 1.2s ease-in-out infinite}
+@keyframes ltpulse{0%,100%{opacity:.25;transform:scale(.86)}50%{opacity:.9;transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){#listen .lt.wait::before{animation:none;opacity:.6}}
 #listen .lb{display:flex;gap:9px;margin-top:12px}
 #listen .lb button{flex:1;height:48px;border-radius:12px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}
 #listen .lb .c{border:1px solid var(--line-strong);background:var(--surface);color:var(--ink)}
@@ -435,8 +440,9 @@ function render(){
   if(bd) bd.textContent=(t.getMonth()+1)+'月'+t.getDate()+'日 '+WK[t.getDay()];
 
   if(!rows.length){
-    h+='<div class="empty"><div class="eg">疫苗、浇花、换滤芯、还款、生日……</div>'+
+    h+='<div class="empty"><div class="tag">只记上一次，剩下的替你数</div>'+
        '<div class="ee">点下面的 <b>＋ 记一件事</b>，或者按左边的麦克风说一句。</div>'+
+       '<div class="eg">疫苗、浇花、换滤芯、还款、生日……</div>'+
        '<div class="foot">记的东西只存在这台手机上，不上传、不联网也能用。</div></div>';
   }else{
     h+=groupHTML('late',g.late,'已经晚了');
@@ -920,10 +926,23 @@ function parseSpoken(raw){
 
   if(!cyc){
     var T=today();
-    if(/大后天/.test(s)){ r.mode='once'; r.once=ymd(addDays(T,3)); s=s.replace(/大后天/,''); }
+    var mA=s.match(/(\d{1,3}|[一二两三四五六七八九十]{1,3})(天|日|周|个?星期|个?月)(?:以)?后/);
+    var mB=mA?null:s.match(/半(?:个)?月(?:以)?后/);
+    if(mA||mB){
+      var un,n2,dt;
+      if(mA){ un=mA[2]; n2=cn2n(mA[1]); } else { un='天'; n2=15; }
+      if(un==='天'||un==='日') dt=addDays(T,n2);
+      else if(un.slice(-1)==='月') dt=new Date(T.getFullYear(),T.getMonth()+n2,T.getDate());
+      else dt=addDays(T,n2*7);
+      r.mode='once'; r.once=ymd(dt); s=s.replace(mA?mA[0]:mB[0],'');
+    }
+    else if(/大后天/.test(s)){ r.mode='once'; r.once=ymd(addDays(T,3)); s=s.replace(/大后天/,''); }
     else if(/后天/.test(s)){ r.mode='once'; r.once=ymd(addDays(T,2)); s=s.replace(/后天/,''); }
     else if(/明天|明儿/.test(s)){ r.mode='once'; r.once=ymd(addDays(T,1)); s=s.replace(/明天|明儿/,''); }
     else if(/今天|今晚/.test(s)){ r.mode='once'; r.once=ymd(T); s=s.replace(/今天|今晚/,''); }
+    else if((m=s.match(/下(?:个)?月(?:的)?(\d{1,2}|[一二三四五六七八九十]{1,3})[日号]/))){
+      r.mode='once'; r.once=ymd(new Date(T.getFullYear(),T.getMonth()+1,cn2n(m[1]))); s=s.replace(m[0],'');
+    }
     else if((m=s.match(/下(?:个)?(?:周|星期|礼拜)([一二三四五六日天])/))){
       var wd=wdOf(m[1]), d=(7-T.getDay()+wd)%7; if(d===0) d=7;
       r.mode='once'; r.once=ymd(addDays(T,d)); s=s.replace(m[0],'');
@@ -957,6 +976,7 @@ function parseSpoken(raw){
   title=title.replace(/^(给|把|的|是|了|要|去一下|去|帮我|记得|顺便)/,'')
              .replace(/^(给|把|的|是|了|要|去一下|去)/,'')
              .replace(/[的了]$/,'').trim();
+  if(cyc) title=title.replace(/(一次|一回)/,'').trim();
   r.title=title;
   r.cat=guessCat(raw);
   return r;
