@@ -593,7 +593,7 @@ function cardHTML(r){
 }
 
 /* ---------- 弹层 ---------- */
-var pageY=0;
+var pageY=-1;
 function openSheet(html){
   sheet.innerHTML=html;
   pageY=window.scrollY||0;
@@ -606,7 +606,8 @@ function closeSheet(){
   document.body.style.overflow='';
   mask.classList.remove('on');
   sheet.classList.remove('on');
-  if(pageY && Math.abs(window.scrollY-pageY)>2){ try{ window.scrollTo({top:pageY,behavior:'auto'}); }catch(e){ window.scrollTo(0,pageY); } }
+  if(pageY>=0 && Math.abs(window.scrollY-pageY)>2){ try{ window.scrollTo({top:pageY,behavior:'auto'}); }catch(e){ window.scrollTo(0,pageY); } }
+  pageY=-1;
   setTimeout(function(){ if(!sheet.classList.contains('on')) sheet.innerHTML=''; },320);
 }
 
