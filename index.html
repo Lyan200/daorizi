@@ -74,7 +74,7 @@ body{
 .it.now{background:var(--today-tint);box-shadow:inset 3px 0 0 var(--today),var(--sh-card)}
 /* 刚记下的那张卡轻轻亮一下，告诉人它落在哪 */
 .it.hl{animation:hlpulse 1.6s var(--ease)}
-@keyframes hlpulse{0%{outline:2px solid rgba(180,85,47,.55);outline-offset:0}70%{outline:2px solid rgba(180,85,47,.18);outline-offset:2px}100%{outline:2px solid rgba(180,85,47,0);outline-offset:3px}}
+@keyframes hlpulse{0%{outline:2px solid rgba(180,85,47,.8);outline-offset:0}70%{outline:2px solid rgba(180,85,47,.45);outline-offset:2px}100%{outline:2px solid rgba(180,85,47,0);outline-offset:3px}}
 
 /* 分类胶囊：浅底未选 / 深底选中；4+4 或 4+3，末行居中且等宽 */
 .pick{margin-top:28px;padding-top:22px;border-top:1px solid var(--line)}
@@ -215,7 +215,7 @@ body{
   background:var(--main);margin-right:8px;vertical-align:1px;animation:ltpulse 1.2s ease-in-out infinite}
 @keyframes ltpulse{0%,100%{opacity:.25;transform:scale(.86)}50%{opacity:.9;transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){#listen .lt.wait::before{animation:none;opacity:.85}
-  .it.hl{animation:none;outline:2px solid rgba(180,85,47,.5);outline-offset:1px}}
+  .it.hl{animation:none;outline:2px solid rgba(180,85,47,.8);outline-offset:1px}}
 #listen .lb{display:flex;gap:9px;margin-top:12px}
 #listen .lb button{flex:1;height:48px;border-radius:12px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}
 #listen .lb .c{border:1px solid var(--line-strong);background:var(--surface);color:var(--ink)}
@@ -456,7 +456,7 @@ function render(){
   if(!rows.length && !dones.length){
     tip='<div class="empty"><div class="tag">只记上一次，剩下的替你数</div>'+
        '<div class="ee">上面挑一件就行，或者按左下角的麦克风说一句。</div>'+
-       '<div class="eg">说不准哪天，就按麦克风说「三天后交物业费」。</div>'+
+       '<div class="eg">说不准哪天？直接说「三天后交物业费」。</div>'+
        '<div class="foot">记的东西只存在这台手机上，不上传、不联网也能用。</div></div>';
   }else{
     h+=groupHTML('late',g.late,'已经晚了');
@@ -565,7 +565,7 @@ function cycleShort(it){
 function revealCard(id){
   var el=document.querySelector('#app .it[data-id="'+id+'"]');
   if(!el) return;
-  var b=el.getBoundingClientRect(), top=70, bot=window.innerHeight-88;
+  var b=el.getBoundingClientRect(), top=118, bot=window.innerHeight-88;
   if(b.top<top || b.bottom>bot){
     var y=window.scrollY+b.top-top-10;
     try{ window.scrollTo({top:y,behavior:'smooth'}); }catch(e){ window.scrollTo(0,y); }
@@ -573,7 +573,8 @@ function revealCard(id){
   el.classList.remove('hl');
   void el.offsetWidth;
   el.classList.add('hl');
-  setTimeout(function(){ el.classList.remove('hl'); },1700);
+  var rm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+  setTimeout(function(){ el.classList.remove('hl'); },rm?4000:1700);
 }
 
 function cardHTML(r){
