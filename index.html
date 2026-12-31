@@ -27,7 +27,7 @@ body{
   font:16px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
   -webkit-font-smoothing:antialiased;
 }
-#app{max-width:560px;margin:0 auto;padding:18px var(--pad-x) calc(30px + env(safe-area-inset-bottom))}
+#app{max-width:560px;margin:0 auto;padding:12px var(--pad-x) calc(104px + env(safe-area-inset-bottom))}
 
 /* 头部：日期 / 品牌 / 小标 / 主句 四层 */
 .hd{padding:2px 4px 12px}
@@ -172,6 +172,48 @@ body{
 #toast.on{opacity:1;transform:translate(-50%,0)}
 .sh-f{flex:none;background:var(--bg);padding:8px 20px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 
+/* 顶栏：贴顶、细底线，标题在左、日期在右 */
+.bar{position:sticky;top:0;z-index:30;background:rgba(250,247,242,.94);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);padding:calc(6px + env(safe-area-inset-top)) 16px 6px}
+.bar-in{max-width:560px;margin:0 auto;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.bar h1{margin:0;font-size:18px;line-height:24px;font-weight:700;letter-spacing:.02em;color:var(--ink)}
+.bar .d{font-size:12.5px;line-height:18px;font-weight:500;color:var(--ink-3);letter-spacing:.02em;flex:none}
+
+/* 底部操作条：麦克风 + 主按钮 */
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:35;
+  background:linear-gradient(180deg,rgba(250,247,242,0) 0%,var(--bg) 42%);
+  padding:14px 16px calc(10px + env(safe-area-inset-bottom));pointer-events:none}
+.dock-in{max-width:560px;margin:0 auto;display:flex;gap:9px;pointer-events:auto}
+.dock .mic{width:52px;height:52px;flex:none;border:1px solid var(--line-strong);border-radius:14px;
+  background:var(--surface);color:var(--ink);display:flex;align-items:center;justify-content:center;
+  box-shadow:var(--sh-card);cursor:pointer;font-family:inherit}
+.dock .mic:active{background:var(--surface-2)}
+.dock .add{flex:1;min-width:0;height:52px;border:0;border-radius:14px;background:var(--main);color:#fff;
+  font-family:inherit;font-size:16.5px;font-weight:600;letter-spacing:.03em;
+  display:flex;align-items:center;justify-content:center;gap:4px;
+  box-shadow:0 6px 18px rgba(180,85,47,.26);cursor:pointer}
+.dock .add:active{background:var(--main-press)}
+.dock .add i{font-style:normal;font-size:20px;line-height:1;margin-top:-2px}
+
+/* 语音面板 */
+#listen{position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--surface);
+  border-top:1px solid var(--line);box-shadow:0 -8px 28px rgba(60,44,30,.12);
+  padding:16px 18px calc(18px + env(safe-area-inset-bottom));
+  transform:translateY(110%);transition:transform 220ms var(--ease);max-width:560px;margin:0 auto}
+#listen.on{transform:translateY(0)}
+#listen .lt{font-size:16px;line-height:24px;font-weight:500;color:var(--ink);min-height:48px}
+#listen .lt.wait{color:var(--ink-3)}
+#listen .lb{display:flex;gap:9px;margin-top:12px}
+#listen .lb button{flex:1;height:48px;border-radius:12px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}
+#listen .lb .c{border:1px solid var(--line-strong);background:var(--surface);color:var(--ink)}
+#listen .lb .k{border:0;background:var(--main);color:#fff}
+
+/* 弹层里的分类与模板 */
+.pk-t{margin:2px 0 10px;font-size:12.5px;line-height:18px;font-weight:600;color:var(--ink-3);letter-spacing:.06em}
+#sheet .pick{margin:0;padding:0;border:0}
+#sheet .tabs{padding-bottom:16px}
+
 @media (min-width:360px){:root{--pad-x:17px}}
 @media (max-height:660px){
   .fld{margin-bottom:10px}
@@ -180,7 +222,14 @@ body{
 </style>
 </head>
 <body>
+<header class="bar"><div class="bar-in"><h1>记日子</h1><span class="d" id="bardate"></span></div></header>
 <div id="app"></div>
+<div class="dock"><div class="dock-in">
+  <button class="mic" data-act="voice" aria-label="语音记一件"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12 18.2V21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+  <button class="add" data-act="add"><i>＋</i>记一件事</button>
+</div></div>
+<div id="listen"><div class="lt wait" id="ltxt">在听了，说一件事，比如「每两周给团子洗澡」</div>
+  <div class="lb"><button class="c" data-act="vstop">取消</button><button class="k" data-act="vok">就用这句</button></div></div>
 <div id="mask"></div>
 <div id="sheet"></div>
 <div id="toast"></div>
@@ -382,16 +431,11 @@ function render(){
   });
 
   var h='';
-
-  /* 头部：日期 / 品牌 / 小标 / 主句 */
-  h+='<div class="hd">';
-  h+='<div class="hd-top"><span class="hd-date">'+(t.getMonth()+1)+'月'+t.getDate()+'日 '+WK[t.getDay()]+'</span><span class="hd-brand">记日子</span></div>';
-  h+='<span class="hd-kicker">'+(rows.length?'最近一件':'还没记东西')+'</span>';
-  h+='<p class="hd-sum">'+summary(rows)+'</p>';
-  h+='</div>';
+  var bd=document.getElementById('bardate');
+  if(bd) bd.textContent=(t.getMonth()+1)+'月'+t.getDate()+'日 '+WK[t.getDay()];
 
   if(!rows.length){
-    h+='<div class="empty"><div class="ee">疫苗、驱虫、浇花、换滤芯、还款、生日……<br><b>下面挑一件</b>，或者 <u>自己写一件</u>。</div>'+
+    h+='<div class="empty"><div class="ee">疫苗、驱虫、浇花、换滤芯、还款、生日……<br>点下面的 <b>＋ 记一件事</b>，或者按左边的麦克风说一句。</div>'+
        '<div class="foot">记的东西只存在这台手机上，不上传、不联网也能用。</div></div>';
   }else{
     h+=groupHTML('late',g.late,'已经晚了');
@@ -416,10 +460,8 @@ function render(){
     h+='</div>';
   }
 
-  h+=pickerHTML();
   app.innerHTML=h;
 }
-
 /* 周期文案只有这一份：模板格、卡片、详情都用它 */
 function cycleName(mode,every){
   if(mode==='once') return '只这一次';
@@ -437,7 +479,7 @@ function tplCycle(tp){ return cycleName(tp.mode,tp.every); }
 function pickerHTML(){
   var k=curCat, keys=Object.keys(CATS);
   var h='<div class="pick">';
-  h+='<div class="pick-h"><b>记一件要提醒的事</b><span>点一下，日期能改</span></div>';
+  h+='<div class="pk-t">先挑一类</div>';
   h+='<div class="tabs">';
   for(var i=0;i<keys.length;i+=4){
     var row=keys.slice(i,i+4);
@@ -460,6 +502,11 @@ function pickerHTML(){
   h+='<button class="custom" data-act="custom">不在上面？自己写一件事</button>';
   h+='</div>';
   return h;
+}
+function sheetPicker(){
+  sheetMode='picker';
+  openSheet('<div class="sh-h"><h2>记一件事</h2><button class="x" data-act="close">×</button></div>'+
+            '<div class="sh-b">'+pickerHTML()+'</div>');
 }
 
 function summary(rows){
@@ -518,14 +565,16 @@ function closeSheet(){
   setTimeout(function(){ if(!sheet.classList.contains('on')) sheet.innerHTML=''; },320);
 }
 
-/* 模板直接放在首页，这里不再需要单独的模板弹层 */
-var curCat='pet';
+/* 模板和分类现在收进弹层，首页只留清单 */
+var curCat='pet', sheetMode='';
 
 /* 表单 */
 var F=null;
-function sheetForm(item,isNew){
+function sheetForm(item,isNew,voiceHint){
   F = JSON.parse(JSON.stringify(item));
   F._new = !!isNew;
+  F._vh = !!voiceHint;
+  sheetMode='form';
   renderForm();
 }
 function renderForm(){
@@ -538,6 +587,7 @@ function renderForm(){
   var h='<div class="sh-h"><h2>'+(f._new?'加一件事':'改一下')+'</h2><button class="x" data-act="close">×</button></div><div class="sh-b">';
 
   h+='<div class="fld"><label>做什么</label><input id="f-title" type="text" placeholder="比如：打疫苗、浇花、还房贷" value="'+esc(f.title||'')+'"></div>';
+  if(f._vh) h+='<div class="hint" style="margin:-8px 0 14px">点一下输入框，用手机键盘上的麦克风说话，文字会自己填进来。</div>';
   h+='<div class="fld"><label>给谁（可不填）</label><input id="f-who" type="text" placeholder="比如：团子、客厅那盆绿萝" value="'+esc(f.who||'')+'"></div>';
 
   h+='<div class="fld"><label>多久一次</label><div class="seg">';
@@ -571,6 +621,12 @@ function renderForm(){
   if(!f._new) h+='<button class="sub ghost danger" style="margin-top:9px" data-act="del" data-id="'+f.id+'">删掉这一件</button>';
   h+='</div>';
   openSheet(h);
+  if(f._vh){
+    setTimeout(function(){
+      var el=document.getElementById('f-title');
+      if(el){ try{ el.focus(); el.setSelectionRange(el.value.length,el.value.length); }catch(e){} }
+    },280);
+  }
 }
 
 /* 单件事的操作 */
@@ -623,8 +679,13 @@ document.addEventListener('click',function(e){
   var id=el.getAttribute('data-id');
 
   if(act==='close'){ closeSheet(); return; }
+  if(act==='add'){ sheetPicker(); return; }
+  if(act==='voice'){ voiceStart(); return; }
+  if(act==='vstop'){ voiceStop(true); return; }
+  if(act==='vok'){ voiceTake(); return; }
   if(act==='cat'){
     curCat=el.getAttribute('data-cat');
+    if(sheetMode==='picker'){ sheetPicker(); return; }
     var sy=window.scrollY; render(); window.scrollTo(0,sy);
     return;
   }
@@ -689,7 +750,7 @@ document.addEventListener('click',function(e){
       return;
     }
 
-    delete F._new;
+    delete F._new; delete F._vh;
     normalize(F);
     var ex=find(F.id);
     if(ex){ var i=S.items.indexOf(ex); S.items[i]=F; }
@@ -735,6 +796,186 @@ function collectForm(){
 
 mask.addEventListener('click',closeSheet);
 document.addEventListener('keydown',function(e){ if(e.key==='Escape') closeSheet(); });
+
+/* ---------- 语音记一件 ---------- */
+var listenEl=document.getElementById('listen'), ltxt=document.getElementById('ltxt');
+var rec=null, recTxt='', recDone=false;
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+
+function voiceStart(){
+  if(!SR){
+    toast('这个浏览器不支持语音，用键盘上的麦克风说也行');
+    sheetForm({id:uid(),title:'',who:'',cat:'day',mode:'repeat',every:30,
+      last:ymd(today()),dom:today().getDate(),due:ymd(today()),note:''},true,true);
+    return;
+  }
+  try{
+    rec=new SR();
+    rec.lang='zh-CN'; rec.interimResults=true; rec.continuous=false; rec.maxAlternatives=1;
+    recTxt=''; recDone=false;
+    ltxt.className='lt wait'; ltxt.textContent='在听了，说一件事，比如「每两周给团子洗澡」';
+    listenEl.classList.add('on');
+    rec.onresult=function(e){
+      var s='';
+      for(var i=0;i<e.results.length;i++) s+=e.results[i][0].transcript;
+      recTxt=s.trim();
+      if(recTxt){ ltxt.className='lt'; ltxt.textContent=recTxt; }
+      var last=e.results[e.results.length-1];
+      if(last && last.isFinal){ setTimeout(voiceTake,200); }
+    };
+    rec.onerror=function(ev){
+      var er=ev&&ev.error;
+      voiceClose();
+      toast(er==='not-allowed'?'没有麦克风权限，允许之后再说一次':(er==='no-speech'?'没听到声音，再说一次':'语音没成功，再说一次'));
+    };
+    rec.start();
+  }catch(e){
+    voiceClose();
+    toast('这个环境用不了语音');
+  }
+}
+function voiceClose(){
+  try{ if(rec) rec.abort(); }catch(e){}
+  rec=null;
+  listenEl.classList.remove('on');
+}
+function voiceStop(silent){ voiceClose(); }
+function voiceTake(){
+  if(recDone) return;
+  recDone=true;
+  var txt=recTxt;
+  voiceClose();
+  if(!txt){ toast('没听清，再说一次'); return; }
+  addFromVoice(txt);
+}
+
+var CNUM={零:0,一:1,二:2,两:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9};
+function cn2n(v){
+  if(v==null||v==='') return NaN;
+  if(/^\d+$/.test(v)) return parseInt(v,10);
+  if(v==='十') return 10;
+  if(v.length===1) return CNUM[v];
+  var k=v.indexOf('十');
+  if(k>0){ var a=CNUM[v[0]]||0, b=(k+1<v.length)?(CNUM[v[k+1]]||0):0; return a*10+b; }
+  if(k===0) return 10+(CNUM[v[1]]||0);
+  return NaN;
+}
+function wdOf(ch){ return ch==='天'?0:'日一二三四五六'.indexOf(ch); }
+
+/* 把一句话拆成：做什么 / 给谁 / 多久一次 / 哪一天 */
+function parseSpoken(raw){
+  var s=String(raw||'').replace(/\s+/g,'').replace(/[，,。.！!？?、：:；;~～]/g,'');
+  s=s.replace(/^(那个|就是说|我想|我要|请|帮我|麻烦|给我|记得|提醒我一下|提醒我|提醒一下|记一下|记一个|记个|要)/,'');
+  var r={mode:'repeat',every:30,dom:0,my:0,md:0,once:'',wd:-1,who:''};
+  var m, cyc=false;
+
+  m=s.match(/每(?:年)?的?(\d{1,2}|[一二三四五六七八九十]{1,3})月(\d{1,2}|[一二三四五六七八九十]{1,3})[日号]/);
+  if(m && /每年|一年/.test(s)){ r.mode='yearly'; r.my=cn2n(m[1]); r.md=cn2n(m[2]); s=s.replace(m[0],''); cyc=true; }
+  else if(/一年一次|一年一回|每年一次|每年/.test(s)){
+    r.mode='yearly'; s=s.replace(/一年一次|一年一回|每年一次|每年/,''); cyc=true;
+  }
+  else if((m=s.match(/每(?:个)?月(?:的)?(\d{1,2}|[一二三四五六七八九十]{1,3})[日号]/))){
+    r.mode='monthly'; r.dom=cn2n(m[1]); s=s.replace(m[0],''); cyc=true;
+  }
+  else if(/每个月|每月|一月一次/.test(s)){
+    r.mode='monthly'; s=s.replace(/每个月|每月|一月一次/,''); cyc=true;
+  }
+  else if((m=s.match(/每(?:个)?(?:周|星期|礼拜)([一二三四五六日天])/))){
+    r.every=7; r.wd=wdOf(m[1]); s=s.replace(m[0],''); cyc=true;
+  }
+  else if((m=s.match(/每(?:隔)?([一二两三四五六七八九十]{1,2}|\d{1,3})(?:个)?(?:星期|周)(?:一次|一回)?/))){
+    var w=cn2n(m[1]); r.every=(isFinite(w)&&w>0?w:1)*7; s=s.replace(m[0],''); cyc=true;
+  }
+  else if(/半年一次|每半年|半年/.test(s)){ r.every=182; s=s.replace(/半年一次|每半年|半年/,''); cyc=true; }
+  else if(/每季度|一个季度|季度一次/.test(s)){ r.every=91; s=s.replace(/每季度|一个季度|季度一次/,''); cyc=true; }
+  else if(/每[天日]|每日|每晚/.test(s)){ r.every=1; s=s.replace(/每一天|每天|每日|每晚/,''); cyc=true; }
+  else if((m=s.match(/每(?:隔)?([一二两三四五六七八九十]{1,2}|\d{1,3})(?:天|日)(?:一次|一回)?/))){
+    var n=cn2n(m[1]); r.every=(isFinite(n)&&n>0)?n:30; s=s.replace(m[0],''); cyc=true;
+  }
+
+  if(!cyc){
+    var T=today();
+    if(/大后天/.test(s)){ r.mode='once'; r.once=ymd(addDays(T,3)); s=s.replace(/大后天/,''); }
+    else if(/后天/.test(s)){ r.mode='once'; r.once=ymd(addDays(T,2)); s=s.replace(/后天/,''); }
+    else if(/明天|明儿/.test(s)){ r.mode='once'; r.once=ymd(addDays(T,1)); s=s.replace(/明天|明儿/,''); }
+    else if(/今天|今晚/.test(s)){ r.mode='once'; r.once=ymd(T); s=s.replace(/今天|今晚/,''); }
+    else if((m=s.match(/下(?:个)?(?:周|星期|礼拜)([一二三四五六日天])/))){
+      var wd=wdOf(m[1]), d=(7-T.getDay()+wd)%7; if(d===0) d=7;
+      r.mode='once'; r.once=ymd(addDays(T,d)); s=s.replace(m[0],'');
+    }
+    else if((m=s.match(/下(?:个)?(?:周|星期|礼拜)/))){
+      var d2=(8-T.getDay())%7 || 7;
+      r.mode='once'; r.once=ymd(addDays(T,d2)); s=s.replace(m[0],'');
+    }
+    else if((m=s.match(/(?:(\d{4})年)?(\d{1,2})月(\d{1,2})[日号]/))){
+      var yy=m[1]?+m[1]:T.getFullYear(), mm=+m[2], dd=+m[3];
+      var c=new Date(yy,mm-1,dd);
+      if(!m[1] && diff(T,c)<0) c=new Date(T.getFullYear()+1,mm-1,dd);
+      r.mode='once'; r.once=ymd(c); s=s.replace(m[0],'');
+    }
+  }
+
+  var title=s.replace(/^(早上|上午|中午|下午|晚上|夜里|睡前|起床后)/,'').trim();
+  if(title.charAt(0)==='给'){
+    var rest=title.slice(1);
+    var vm=rest.match(/的?(洗澡|打针|驱虫|喂药|梳毛|剪指甲|浇水|换水|过生日|体检|复诊|吃药|换|洗|喂|遛|看|做|去|交|还|量|称|剪|打|买|取|修|检查)/);
+    if(vm && vm.index>=1 && vm.index<=6){
+      r.who=rest.slice(0,vm.index).replace(/的$/,'');
+      title=rest.slice(vm.index);
+    }else{
+      title=rest;
+    }
+  }
+  title=title.replace(/^(给|把|的|是|了|要)/,'').replace(/[的了]$/,'').trim();
+  r.title=title;
+  r.cat=guessCat(raw);
+  return r;
+}
+
+function guessCat(txt){
+  var t=String(txt||'');
+  var rules=[
+    [/疫苗|驱虫|洗澡|猫砂|梳毛|喂药|剪指甲|遛狗|猫|狗|宠物/,'pet'],
+    [/浇|施肥|换盆|绿植|盆栽|植物|花/,'plant'],
+    [/鱼缸|换水|滤棉|滤材|水草|金鱼|鱼/,'tank'],
+    [/滤芯|床单|被套|毛巾|牙刷|除螨|洗衣机|油烟机|空调|净水/,'home'],
+    [/年检|洗车|雨刮|驾照|车险|保养|轮胎|汽车|车/,'car'],
+    [/房贷|房租|物业|水电|电费|水费|燃气|信用卡|还款|缴费|续费|年费/,'money'],
+    [/体检|看牙|吃药|复诊|血压|医院|牙|药/,'health'],
+    [/生日|纪念日|结婚|节日/,'day']
+  ];
+  for(var i=0;i<rules.length;i++) if(rules[i][0].test(t)) return rules[i][1];
+  return 'day';
+}
+
+function addFromVoice(txt){
+  var r=parseSpoken(txt);
+  var title=(r.title||'').trim();
+  if(!title){
+    sheetForm({id:uid(),title:'',who:'',cat:r.cat||'day',mode:'repeat',every:30,
+      last:ymd(today()),dom:today().getDate(),due:ymd(today()),note:''},true);
+    return;
+  }
+  var T=today();
+  var it={id:uid(),title:title,who:r.who||'',cat:r.cat||'day',mode:r.mode,
+    every:(r.every>0?r.every:30),dom:(r.dom>=1?r.dom:T.getDate()),
+    last:ymd(T),due:(r.once||ymd(T)),note:''};
+  if(r.mode==='yearly'){
+    var y=T.getFullYear(), mi=(r.my||(T.getMonth()+1))-1, dd=r.md||T.getDate();
+    var c=new Date(y,mi,Math.min(dd,daysIn(y,mi)));
+    if(diff(T,c)>0) c=new Date(y-1,mi,Math.min(dd,daysIn(y-1,mi)));
+    it.last=ymd(c);
+  }
+  if(r.mode==='repeat' && r.wd>=0){
+    var back=(T.getDay()-r.wd+7)%7;
+    it.last=ymd(addDays(T,-back));
+  }
+  var dup=S.items.filter(function(x){ return !x.done && x.title===it.title && (x.who||'')===(it.who||''); })[0];
+  if(dup){ toast('「'+it.title+'」已经记着了'); sheetItem(dup.id); return; }
+  S.items.push(it); save(); render();
+  toast('记上了：'+it.title+(it.who?'（'+it.who+'）':'')+' · '+
+        (it.mode==='once'?'定在 '+fmtShort(parse(it.due)):cycleText(it)));
+}
 
 /* ---------- 启动 ---------- */
 render();
