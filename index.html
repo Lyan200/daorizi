@@ -7,7 +7,7 @@
 <title>到日子</title>
 <style>
 :root{
-  --bg:#FAF7F2;--card:#fff;--ink:#2E2723;--ink2:#84776B;--ink3:#ADA095;
+  --bg:#FAF7F2;--card:#fff;--ink:#2E2723;--ink2:#6B5E52;--ink3:#75695D;
   --line:#EDE4D8;--main:#B4552F;--red:#BE3A2B;--amber:#D0851F;--ok:#6E9B62;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -46,10 +46,10 @@ body{
 .bd{flex:1;min-width:0}
 .t{font-size:16px;font-weight:600;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .who{color:var(--ink2);font-weight:500;font-size:14px}
-.m{font-size:12.5px;color:var(--ink3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m{font-size:13.5px;color:var(--ink3);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cd{flex:none;text-align:right;min-width:52px}
 .cd b{display:block;font-size:19px;font-weight:700;line-height:1.15;letter-spacing:-.01em}
-.cd span{font-size:11px;color:var(--ink3);display:block;margin-top:1px}
+.cd span{font-size:11.5px;color:var(--ink3);display:block;margin-top:1px}
 .cd.late b{color:var(--red)}
 .cd.now b{color:var(--amber)}
 .it.late{box-shadow:inset 3px 0 0 var(--red),0 1px 2px rgba(70,50,30,.05)}
@@ -98,17 +98,16 @@ body{
 .sh-h .x{border:0;background:none;color:var(--ink3);font-size:24px;line-height:1;padding:2px 6px;cursor:pointer}
 .sh-b{padding:0 20px 20px}
 
-/* tabs */
-.tabs{display:flex;gap:7px;overflow-x:auto;padding:2px 0 14px;scrollbar-width:none}
-.tabs::-webkit-scrollbar{display:none}
-.tab{flex:none;border:1px solid var(--line);background:#fff;color:var(--ink2);
-  border-radius:999px;padding:7px 14px;font-size:13.5px;cursor:pointer}
-.tab.on{background:var(--ink);border-color:var(--ink);color:#fff}
+/* tabs：7 个分类全部露出来，放不下就换行，不做横向滚动 */
+.tabs{display:flex;flex-wrap:wrap;gap:7px;padding:2px 0 14px}
+.tab{flex:0 0 auto;border:1px solid var(--line);background:#fff;color:var(--ink2);
+  border-radius:999px;padding:9px 15px;font-size:13.5px;cursor:pointer;min-height:38px}
+.tab.on{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:600}
 
 /* tpl grid */
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 .tp{display:flex;align-items:center;gap:9px;background:#fff;border:1px solid var(--line);
-  border-radius:13px;padding:11px 12px;font-size:14.5px;cursor:pointer;text-align:left}
+  border-radius:13px;padding:14px 13px;font-size:14.5px;cursor:pointer;text-align:left;min-height:50px}
 .tp:active{background:#F6F1E9}
 .tp .dot{width:9px;height:9px;border-radius:50%;flex:none}
 
@@ -119,9 +118,10 @@ body{
   background:#fff;padding:0 13px;font-size:16px;color:var(--ink);font-family:inherit;
   -webkit-appearance:none;appearance:none}
 .fld input:focus,.fld select:focus{outline:none;border-color:var(--main)}
-.seg{display:flex;gap:7px}
-.seg button{flex:1;height:40px;border:1px solid var(--line);background:#fff;border-radius:11px;
-  font-size:13.5px;color:var(--ink2);cursor:pointer;font-family:inherit}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;height:44px;border:1px solid var(--line);background:#fff;border-radius:11px;
+  font-size:13px;color:var(--ink2);cursor:pointer;font-family:inherit;
+  white-space:nowrap;padding:0 2px;letter-spacing:-.01em}
 .seg button.on{background:var(--main);border-color:var(--main);color:#fff;font-weight:600}
 .row2{display:flex;gap:10px}
 .row2>*{flex:1}
@@ -131,11 +131,20 @@ body{
 .sub.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
 .danger{color:var(--red)!important}
 
-/* toast */
-#toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,10px);background:rgba(46,39,35,.92);
-  color:#fff;font-size:14px;padding:10px 18px;border-radius:999px;opacity:0;pointer-events:none;
-  transition:all .22s;z-index:80;white-space:nowrap}
+/* toast：放顶部，别压住底部的分类和模板 */
+#toast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translate(-50%,-6px);
+  background:rgba(46,39,35,.94);color:#fff;font-size:14px;padding:10px 18px;border-radius:999px;
+  opacity:0;pointer-events:none;transition:all .22s;z-index:80;white-space:nowrap;max-width:92vw}
 #toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* 矮屏幕：压缩表单，让「保存」不用滚很远 */
+@media (max-height:660px){
+  .fld{margin-bottom:10px}
+  .fld input,.fld select{height:42px}
+  .sh-h{padding:12px 20px 6px}
+  .seg button{height:40px}
+}
+.sh-f{position:sticky;bottom:0;background:var(--bg);padding:8px 0 2px}
 </style>
 </head>
 <body>
@@ -228,18 +237,31 @@ function fmt(d){
 
 /* 下次时间：所有重复项都是「上次做的时间 + 一个周期」 */
 function nextOf(it){
+  var r=_nextOf(it);
+  if(r instanceof Date && isFinite(r.getTime())) return r;
+  return addDays(parse(it&&it.last||ymd(today())),1);
+}
+function _nextOf(it){
   if(it.mode==='once') return parse(it.due);
   var base=parse(it.last||ymd(today()));
   if(it.mode==='repeat'){
     var n=parseInt(it.every,10);
-    if(!(n>0)) n=30;
+    if(!isFinite(n)||!(n>0)) n=30;
+    if(n>36500) n=36500;
     return addDays(base,n);
   }
   if(it.mode==='monthly'){
+    /* 先看本月这个号还没过就排本月，过了才排下个月 */
     var dom=parseInt(it.dom,10)||base.getDate();
-    var y=base.getFullYear(), m=base.getMonth()+1;
-    if(m>11){ m-=12; y++; }
-    return new Date(y,m,Math.min(dom,daysIn(y,m)));
+    if(!(dom>=1)) dom=1;
+    var y=base.getFullYear(), m=base.getMonth();
+    var c=new Date(y,m,Math.min(dom,daysIn(y,m)));
+    if(diff(base,c)<=0){
+      m++;
+      if(m>11){ m=0; y++; }
+      c=new Date(y,m,Math.min(dom,daysIn(y,m)));
+    }
+    return c;
   }
   if(it.mode==='yearly'){
     var y2=base.getFullYear()+1, m2=base.getMonth(), d2=base.getDate();
@@ -266,10 +288,7 @@ function cycleText(it){
   if(it.mode==='once') return '只这一次';
   if(it.mode==='repeat') return '每 '+it.every+' 天';
   if(it.mode==='monthly') return '每月 '+(it.dom||parse(it.last||ymd(today())).getDate())+' 号';
-  if(it.mode==='yearly'){
-    var b=parse(it.last||ymd(today()));
-    return '每年 '+(b.getMonth()+1)+' 月 '+b.getDate()+' 日';
-  }
+  if(it.mode==='yearly') return '每年一次';
   return '';
 }
 
@@ -414,6 +433,7 @@ function openSheet(html){
 function closeSheet(){
   mask.classList.remove('on');
   sheet.classList.remove('on');
+  setTimeout(function(){ if(!sheet.classList.contains('on')) sheet.innerHTML=''; },320);
 }
 
 /* 模板直接放在首页，这里不再需要单独的模板弹层 */
@@ -440,7 +460,7 @@ function renderForm(){
   h+='<div class="fld"><label>给谁（可不填）</label><input id="f-who" type="text" placeholder="比如：团子、客厅那盆绿萝" value="'+esc(f.who||'')+'"></div>';
 
   h+='<div class="fld"><label>多久一次</label><div class="seg">';
-  [['repeat','每隔几天'],['monthly','每月'],['yearly','每年'],['once','只这一次']].forEach(function(p){
+  [['repeat','隔几天'],['monthly','每月'],['yearly','每年'],['once','只一次']].forEach(function(p){
     h+='<button data-act="mode" data-mode="'+p[0]+'" class="'+(f.mode===p[0]?'on':'')+'">'+p[1]+'</button>';
   });
   h+='</div></div>';
@@ -462,8 +482,10 @@ function renderForm(){
           :'填上次做的日子，我按间隔算下次。')+'</div></div>';
   }
 
+  h+='<div class="sh-f">';
   h+='<button class="sub" data-act="save">保存</button>';
   if(!f._new) h+='<button class="sub ghost danger" style="margin-top:9px" data-act="del" data-id="'+f.id+'">删掉这一件</button>';
+  h+='</div>';
   h+='</div>';
   openSheet(h);
 }
@@ -491,6 +513,15 @@ function find(id){ return S.items.filter(function(x){return x.id===id;})[0]; }
 function markDone(id){
   var it=find(id); if(!it) return;
   if(it.mode==='once'){ it.done=true; it.doneAt=ymd(today()); toast('完成了'); }
+  else if(it.mode==='yearly'){
+    /* 每年的事：日子不动，只把它推到下一个周年（提前做完也不会跳掉一年） */
+    var b=parse(it.last||ymd(today())), mm=b.getMonth(), dd=b.getDate();
+    var y=today().getFullYear();
+    var c=new Date(y,mm,Math.min(dd,daysIn(y,mm)));
+    if(diff(today(),c)<=0){ y++; c=new Date(y,mm,Math.min(dd,daysIn(y,mm))); }
+    it.last=ymd(new Date(y-1,mm,Math.min(dd,daysIn(y-1,mm))));
+    toast('记下了，下次是 '+fmt(nextOf(it)));
+  }
   else{ it.last=ymd(today()); toast('记下了，下次是 '+fmt(nextOf(it))); }
   save(); closeSheet(); render();
 }
@@ -532,6 +563,34 @@ document.addEventListener('click',function(e){
     if(!F.title || !F.title.trim()){ toast('先写一下做什么'); return; }
     F.title=F.title.trim();
     F.who=(F.who||'').trim();
+
+    /* 关键输入先校验，免得算出 NaN */
+    if(F.mode==='repeat'){
+      var n=parseInt(F.every,10);
+      if(!isFinite(n) || n<1 || n>3650){ toast('间隔请填 1 到 3650 天'); return; }
+      F.every=n;
+    }
+    if(F.mode==='monthly'){
+      var dm=parseInt(F.dom,10);
+      if(!isFinite(dm) || dm<1 || dm>31){ toast('每月几号请填 1 到 31'); return; }
+      F.dom=dm;
+    }
+    if(F.mode==='once'){
+      if(!F.due || !/^\d{4}-\d{2}-\d{2}$/.test(F.due)){ toast('选一下哪一天'); return; }
+    }else{
+      if(!F.last || !/^\d{4}-\d{2}-\d{2}$/.test(F.last)){ toast('选一下上次是哪天'); return; }
+    }
+
+    /* 同一件事别重复记 */
+    var dup=S.items.filter(function(x){
+      return !x.done && x.id!==F.id && x.title===F.title && (x.who||'')===(F.who||'');
+    })[0];
+    if(dup && F._new){
+      toast('这件事已经记着了');
+      sheetItem(dup.id);
+      return;
+    }
+
     delete F._new;
     normalize(F);
     var ex=find(F.id);
@@ -545,6 +604,7 @@ document.addEventListener('click',function(e){
   if(act==='edit'){ var it=find(id); if(it) sheetForm(it,false); return; }
   if(act==='del'){
     var t=find(id);
+    if(t && !confirm('删掉「'+t.title+'」？删了就找不回来了。')) return;
     if(t){ S.items.splice(S.items.indexOf(t),1); save(); closeSheet(); render(); toast('删掉了'); }
     return;
   }
