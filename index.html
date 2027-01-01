@@ -226,6 +226,49 @@ body{
 #sheet .pick{margin:0;padding:0;border:0}
 #sheet .tabs{padding-bottom:16px}
 
+/* 清单 / 日历 切换 */
+.vt{display:flex;gap:3px;padding:2px;background:var(--surface-2);border-radius:var(--r-chip);margin:2px 0 0}
+.vt button{flex:1;height:44px;border:0;border-radius:10px;background:none;font-family:inherit;
+  font-size:14px;line-height:20px;color:var(--ink-2);font-weight:500;cursor:pointer;
+  transition:background 160ms var(--ease)}
+.vt button.on{background:var(--surface);color:var(--main-deep);font-weight:600;box-shadow:var(--sh-card)}
+
+/* 月历：7 列，有事的日期下面点一颗分类色的小点 */
+.cal{margin-top:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);
+  padding:8px 8px 10px;box-shadow:var(--sh-card)}
+.cal-h{display:flex;align-items:center;justify-content:space-between;padding:0 2px 2px}
+.cal-h b{font-size:15.5px;line-height:22px;font-weight:650;letter-spacing:.02em}
+.cal-h .nav{display:flex;align-items:center;gap:2px}
+.cal-h button{height:44px;min-width:44px;border:0;background:none;border-radius:10px;
+  font-family:inherit;font-size:20px;line-height:1;color:var(--ink-2);cursor:pointer;padding:0}
+.cal-h button.mini{font-size:13px;font-weight:600;color:var(--main-deep);padding:0 10px}
+.cal-h button:active{background:var(--surface-2)}
+.cal-w{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;padding:0 0 2px;
+  font-size:11.5px;line-height:16px;font-weight:600;color:var(--ink-3);letter-spacing:.04em}
+.cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px 0}
+.dcell{position:relative;height:42px;border:0;background:none;font-family:inherit;padding:0;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:11px;
+  font-size:15px;line-height:18px;color:var(--ink);font-variant-numeric:tabular-nums}
+.dcell.blank{visibility:hidden;cursor:default}
+.dcell:active{background:var(--surface-2)}
+.dcell .dd{display:flex;gap:2px;height:5px;align-items:center}
+.dcell .dd i{width:5px;height:5px;border-radius:50%;flex:none}
+.dcell.today .dn{color:var(--main);font-weight:700}
+.dcell.today::after{content:'';position:absolute;inset:0;border:1px solid var(--main);border-radius:11px;
+  opacity:.5;pointer-events:none}
+.dcell.sel{background:var(--main)}
+.dcell.sel:active{background:var(--main-press)}
+.dcell.sel .dn{color:#fff;font-weight:700}
+.dcell.sel .dd i{background:#fff!important}
+/* 已经晚了的事在日历上只留一条路，点回清单 */
+.late-note{display:block;width:100%;margin-top:10px;padding:0 12px;min-height:44px;border:1px solid #E7C6C0;
+  background:var(--late-tint);border-radius:var(--r-chip);color:var(--late);font-family:inherit;
+  font-size:13.5px;line-height:20px;font-weight:600;text-align:center;cursor:pointer}
+.late-note:active{background:#F5DFDA}
+.cal-none{font-size:13.5px;line-height:20px;color:var(--ink-3);padding:6px 4px 2px}
+.cal-dh{font-size:12px;line-height:16px;font-weight:600;color:var(--ink-3);letter-spacing:.1em;
+  padding:12px 4px 6px}
+
 @media (min-width:360px){:root{--pad-x:17px}}
 @media (max-height:660px){
   .fld{margin-bottom:10px}
@@ -458,26 +501,36 @@ function render(){
        '<div class="ee">上面挑一件就行，或者按左下角的麦克风说一句。</div>'+
        '<div class="eg">说不准哪天？直接说「三天后交物业费」。</div>'+
        '<div class="foot">记的东西只存在这台手机上，不上传、不联网也能用。</div></div>';
-  }else{
-    h+=groupHTML('late',g.late,'已经晚了');
-    h+=groupHTML('now',g.now,'就是今天');
-    h+=groupHTML('week',g.week,'这七天里');
-    h+=groupHTML('later',g.later,'以后');
   }
 
-  if(dones.length){
-    h+='<div class="fold"><button data-act="toggle-done" id="foldbtn">已完成的 '+dones.length+' 件 · 展开</button></div>';
-    h+='<div id="donelist" style="display:none">';
-    dones.forEach(function(x){
-      var dd=x.doneAt?('完成 '+(function(s){
-        var p=s.split('-'); return (+p[1])+'月'+(+p[2])+'日';
-      })(x.doneAt)):'';
-      h+='<div class="done-it"><span class="dt">'+esc(x.title)+(x.who?' · '+esc(x.who):'')+'</span>'+
-         (dd?'<span class="dd">'+dd+'</span>':'')+
-         '<button data-act="undone" data-id="'+x.id+'">恢复</button>'+
-         '<button data-act="del" data-id="'+x.id+'">删除</button></div>';
-    });
-    h+='</div>';
+  /* 清单 / 日历 两个看法，挑哪个下次打开还是哪个 */
+  h+='<div class="vt"><button data-act="view" data-v="list" class="'+(view==='list'?'on':'')+'">清单</button>'+
+     '<button data-act="view" data-v="cal" class="'+(view==='cal'?'on':'')+'">日历</button></div>';
+
+  if(view==='cal'){
+    h+=calHTML();
+  }else{
+    if(rows.length){
+      h+=groupHTML('late',g.late,'已经晚了');
+      h+=groupHTML('now',g.now,'就是今天');
+      h+=groupHTML('week',g.week,'这七天里');
+      h+=groupHTML('later',g.later,'以后');
+    }
+
+    if(dones.length){
+      h+='<div class="fold"><button data-act="toggle-done" id="foldbtn">已完成的 '+dones.length+' 件 · 展开</button></div>';
+      h+='<div id="donelist" style="display:none">';
+      dones.forEach(function(x){
+        var dd=x.doneAt?('完成 '+(function(s){
+          var p=s.split('-'); return (+p[1])+'月'+(+p[2])+'日';
+        })(x.doneAt)):'';
+        h+='<div class="done-it"><span class="dt">'+esc(x.title)+(x.who?' · '+esc(x.who):'')+'</span>'+
+           (dd?'<span class="dd">'+dd+'</span>':'')+
+           '<button data-act="undone" data-id="'+x.id+'">恢复</button>'+
+           '<button data-act="del" data-id="'+x.id+'">删除</button></div>';
+      });
+      h+='</div>';
+    }
   }
 
   /* 分类和模板直接铺在首页：打开就能点，不用先开弹层 */
@@ -617,6 +670,114 @@ var curCat='pet', sheetMode='';
 /* 空白表单落在首页当前选中的那一类，跟屏幕上亮着的胶囊保持一致 */
 function newCat(){ return CATS[curCat] ? curCat : 'day'; }
 
+/* ---------- 日历视图 ---------- */
+var _now0=today();
+var view=(S.view==='cal')?'cal':'list';
+var calY=_now0.getFullYear(), calM=_now0.getMonth(), calSel=ymd(_now0);
+
+/* 按同一件事的周期前后走一格，日历的落点才和清单上的「下次」完全一致 */
+function _step(d,it,dir){
+  if(it.mode==='repeat'){
+    var n=parseInt(it.every,10);
+    if(!isFinite(n)||!(n>0)) n=30;
+    if(n>36500) n=36500;
+    return addDays(d,n*dir);
+  }
+  if(it.mode==='monthly') return addMonths(d,dir);
+  if(it.mode==='yearly'){
+    var y=d.getFullYear()+dir, m=d.getMonth(), dd=d.getDate();
+    return new Date(y,m,Math.min(dd,daysIn(y,m)));
+  }
+  return null;
+}
+
+/* 某件事在 y 年 m 月出现的那几天 */
+function occInMonth(it,y,m){
+  var out=[];
+  if(!it||it.done) return out;
+  var mStart=new Date(y,m,1), mEnd=new Date(y,m+1,0);
+  var a=nextOf(it);
+  if(a>mEnd) return out;
+  var d=a, guard=0, p;
+  while(guard++<400){ p=_step(d,it,-1); if(!p||isNaN(p.getTime())||p<mStart) break; d=p; }
+  guard=0;
+  while(d<=mEnd && guard++<400){
+    if(d>=mStart) out.push(new Date(d.getTime()));
+    d=_step(d,it,1); if(!d) break;
+  }
+  return out;
+}
+
+/* 日历下面那张卡不带倒计时，只留分类、标题和周期 */
+function dayCardHTML(x){
+  var c=CATS[x.cat]||CATS.day;
+  return '<div class="it" data-act="open" data-id="'+x.id+'">'+
+    '<div class="ic" style="background:'+c.cd+'">'+c.h+'</div>'+
+    '<div class="bd"><div class="t">'+esc(x.title)+(x.who?' <span class="who">· '+esc(x.who)+'</span>':'')+'</div>'+
+    '<div class="m"><span class="cyc">'+cycleShort(x)+'</span></div></div></div>';
+}
+
+function calHTML(){
+  var y=calY, m=calM, t=today(), tKey=ymd(t);
+  var start=new Date(y,m,1).getDay(), n=daysIn(y,m), i, d;
+  var byDay={}, total=0;
+  S.items.forEach(function(x){
+    if(x.done) return;
+    occInMonth(x,y,m).forEach(function(dt){
+      var k=ymd(dt);
+      (byDay[k]=byDay[k]||[]).push(x);
+      total++;
+    });
+  });
+
+  var lateN=0;
+  S.items.forEach(function(x){ if(!x.done && diff(t,nextOf(x))<0) lateN++; });
+  var h='';
+  if(lateN) h+='<button class="late-note" data-act="view" data-v="list">有 '+lateN+' 件已经晚了 · 去清单看</button>';
+
+  h+='<div class="cal"><div class="cal-h"><b>'+y+'年'+(m+1)+'月</b><div class="nav">';
+  if(y!==t.getFullYear()||m!==t.getMonth()) h+='<button class="mini" data-act="cal-today">今天</button>';
+  h+='<button data-act="cal-prev" aria-label="上个月">‹</button>'+
+     '<button data-act="cal-next" aria-label="下个月">›</button></div></div>';
+  h+='<div class="cal-w"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>';
+  h+='<div class="cal-g">';
+  for(i=0;i<start;i++) h+='<span class="dcell blank"></span>';
+  for(d=1;d<=n;d++){
+    var key=y+'-'+('0'+(m+1)).slice(-2)+'-'+('0'+d).slice(-2);
+    var arr=byDay[key]||[];
+    var cls='dcell'+(key===tKey?' today':'')+(key===calSel?' sel':'');
+    var dots='';
+    if(arr.length){
+      var k=Math.min(arr.length,3);
+      dots='<span class="dd">';
+      for(var j=0;j<k;j++) dots+='<i style="background:'+((CATS[arr[j].cat]||CATS.day).cd)+'"></i>';
+      dots+='</span>';
+    }
+    h+='<button class="'+cls+'" data-act="cal-day" data-d="'+key+'"><span class="dn">'+d+'</span>'+dots+'</button>';
+  }
+  h+='</div></div>';
+
+  if(calSel){
+    var day=parse(calSel), list=byDay[calSel]||[];
+    h+='<div class="grp"><div class="grp-h"><i></i>'+(day.getMonth()+1)+'月'+day.getDate()+'日 '+WK[day.getDay()]+
+       '<span class="rule"></span><span class="n">'+list.length+'</span></div>';
+    if(!list.length) h+='<div class="cal-none">这天没有要记的事。</div>';
+    list.forEach(function(x){ h+=dayCardHTML(x); });
+    h+='</div>';
+  }else{
+    var keys=Object.keys(byDay).sort();
+    h+='<div class="grp"><div class="grp-h"><i></i>这个月<span class="rule"></span><span class="n">'+total+'</span></div>';
+    if(!keys.length) h+='<div class="cal-none">这个月还没有要记的事。</div>';
+    keys.forEach(function(k){
+      var dd=parse(k);
+      h+='<div class="cal-dh">'+(dd.getMonth()+1)+'月'+dd.getDate()+'日 '+WK[dd.getDay()]+'</div>';
+      byDay[k].forEach(function(x){ h+=dayCardHTML(x); });
+    });
+    h+='</div>';
+  }
+  return h;
+}
+
 /* 表单 */
 var F=null;
 function sheetForm(item,isNew,voiceHint){
@@ -750,6 +911,34 @@ document.addEventListener('click',function(e){
     sheetForm({id:uid(),title:'',who:'',cat:newCat(),mode:'repeat',every:30,last:ymd(today()),dom:today().getDate(),due:ymd(today()),note:''},true);
     return;
   }
+  if(act==='view'){
+    var v=el.getAttribute('data-v');
+    if(v===view) return;
+    view=v; S.view=v; save();
+    if(view==='cal'){ var tn=today(); calY=tn.getFullYear(); calM=tn.getMonth(); calSel=ymd(tn); }
+    render(); window.scrollTo(0,0);
+    return;
+  }
+  if(act==='cal-prev'||act==='cal-next'){
+    calM+=(act==='cal-prev'?-1:1);
+    if(calM<0){ calM=11; calY--; }
+    if(calM>11){ calM=0; calY++; }
+    calSel='';
+    var cy=window.scrollY; render(); window.scrollTo(0,cy);
+    return;
+  }
+  if(act==='cal-today'){
+    var tn2=today();
+    calY=tn2.getFullYear(); calM=tn2.getMonth(); calSel=ymd(tn2);
+    var cy2=window.scrollY; render(); window.scrollTo(0,cy2);
+    return;
+  }
+  if(act==='cal-day'){
+    var dsel=el.getAttribute('data-d');
+    calSel=(calSel===dsel?'':dsel);
+    var cy3=window.scrollY; render(); window.scrollTo(0,cy3);
+    return;
+  }
   if(act==='voice'){ voiceStart(); return; }
   if(act==='vstop'){ voiceStop(true); return; }
   if(act==='vok'){ voiceTake(); return; }
@@ -825,7 +1014,12 @@ document.addEventListener('click',function(e){
     var ex=find(F.id);
     if(ex){ var i=S.items.indexOf(ex); S.items[i]=F; }
     else S.items.push(F);
-    save(); closeSheet(); render(); toast('记好了，下次是 '+fmt(nextOf(F)));
+    save(); closeSheet();
+    /* 日历视图下把月份翻到它那一天，记完也能直接看见 */
+    if(wasNew && view==='cal'){
+      var nd=nextOf(F); calY=nd.getFullYear(); calM=nd.getMonth(); calSel=ymd(nd);
+    }
+    render(); toast('记好了，下次是 '+fmt(nextOf(F)));
     /* 模板就在首页下方，记完把新卡片送到眼前，别让人自己往回滚 */
     if(wasNew) revealCard(F.id);
     return;
@@ -1086,7 +1280,11 @@ function addFromVoice(txt){
   }
   var dup=S.items.filter(function(x){ return !x.done && x.title===it.title && (x.who||'')===(it.who||''); })[0];
   if(dup){ toast('「'+it.title+'」已经记着了'); sheetItem(dup.id); return; }
-  S.items.push(it); save(); render();
+  S.items.push(it); save();
+  if(view==='cal'){
+    var ndv=nextOf(it); calY=ndv.getFullYear(); calM=ndv.getMonth(); calSel=ymd(ndv);
+  }
+  render();
   revealCard(it.id);
   toast('记上了：'+it.title+(it.who?'（'+it.who+'）':'')+' · '+
         (it.mode==='once'?'定在 '+fmtShort(parse(it.due)):cycleText(it)));
