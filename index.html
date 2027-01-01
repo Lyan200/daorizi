@@ -68,6 +68,8 @@ body{
 .lt{flex:0 0 100%;min-width:0;margin-top:1px;font-size:12.5px;line-height:18px;color:var(--ink-2);
   white-space:normal;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .lt b{color:var(--ink);font-weight:600}
+/* 「2025年12月31日」这种整段日期不拆行，只允许在箭头前换行 */
+.lt .d{white-space:nowrap}
 .cd{flex:none;width:52px;text-align:right;white-space:nowrap}
 .cd b{display:block;font-size:22px;line-height:24px;font-weight:700;color:var(--ink);
   letter-spacing:-.01em;font-variant-numeric:tabular-nums}
@@ -426,13 +428,16 @@ function _nextOf(it){
     return c;
   }
   if(it.mode==='yearly'){
-    /* 每年：按存档里那天的月/日找下一次，只往未来找，不改存档 */
+    /* 每年：月/日取存档里那天，2月29日到闰年还是 29 号。
+       ① 今年已经做过（dy 记着年份）→ 排到明年同一天，提前做完也一样；
+       ② 这一年还没到这一天 → 就是这一天，当天算「今天」，不许往后跳一年；
+       ③ 这一天已经过了又没做 → 才轮到明年的同一天。 */
     var m2=base.getMonth(), d2=base.getDate();
-    var y2=base.getFullYear(), guard=0;
+    var y2=today().getFullYear(), t0=today();
+    var dy=parseInt(it.dy,10);
     var c2=new Date(y2,m2,Math.min(d2,daysIn(y2,m2)));
-    while(diff(today(),c2)<=0 && guard++<200){
-      y2++;
-      c2=new Date(y2,m2,Math.min(d2,daysIn(y2,m2)));
+    if((isFinite(dy)&&dy>=y2) || diff(t0,c2)<0){
+      c2=new Date(y2+1,m2,Math.min(d2,daysIn(y2+1,m2)));
     }
     return c2;
   }
@@ -632,12 +637,12 @@ function fmtLt(d){
 }
 function lastNote(it){
   if(!it) return '';
-  if(it.mode==='once') return '定在 <b>'+fmtLt(nextOf(it))+'</b>';
+  if(it.mode==='once') return '定在 <b class="d">'+fmtLt(nextOf(it))+'</b>';
   if(it.mode==='yearly') return '';
   var b=parse(it.last||'');
   if(!(b instanceof Date)||isNaN(b.getTime())) return '';
   var n=nextOf(it), late=(diff(today(),n)<0);
-  return '上次 '+fmtLt(b)+' → '+(late?'原定 ':'下次 ')+'<b>'+fmtLt(n)+'</b>';
+  return '上次 <span class="d">'+fmtLt(b)+'</span> → '+(late?'原定 ':'下次 ')+'<b class="d">'+fmtLt(n)+'</b>';
 }
 
 function revealCard(id){
@@ -895,14 +900,15 @@ function sheetItem(id){
   h+='<div style="display:flex;align-items:center;gap:12px;padding:2px 0 16px">'+
      '<div class="ic" style="background:'+c.cd+'">'+c.h+'</div>'+
      '<div><div style="font-size:15px;font-weight:600">'+(left<0?(0-left)+' 天前就该做了':left===0?'今天要做':left+' 天后')+'</div>'+
-     '<div style="font-size:12.5px;color:var(--ink-3)">'+(it.mode==='once'?'定在 ':'下次 ')+fmt(n)+' · '+cyc+'</div></div></div>';
+     '<div style="font-size:12.5px;color:var(--ink-3)">'+(it.mode==='once'?'定在 ':(left<0?'原定 ':'下次 '))+fmt(n)+' · '+cyc+'</div></div></div>';
   if(it.mode!=='once'){
     var say;
     if(it.mode==='monthly'){
       var dm=parseInt(it.dom,10)||parse(it.last||ymd(today())).getDate();
-      say='每月 '+dm+' 号是固定的：点了「今天做完了」只把这一轮划掉，下次还是 '+dm+' 号。';
+      say='每月 '+dm+' 号是固定的：点了「今天做完了」只把这一轮划掉，下次还是 '+dm+' 号'+
+          (dm>28?'；碰上没有 '+dm+' 号的月份，就排在月末最后一天。':'。');
     }else if(it.mode==='yearly'){
-      say='每年就这一天：今年做完了，下次排到明年的这一天。';
+      say='每年就这一天：今年做完了，下次排到明年的这一天；提前做完也算今年做过了。';
     }else{
       say='点了「今天做完了」，「下次」就从那一天往后数——早做早排，晚做晚排，不像日历那样钉死几号。';
     }
@@ -922,12 +928,10 @@ function markDone(id){
   var it=find(id); if(!it) return;
   if(it.mode==='once'){ it.done=true; it.doneAt=ymd(today()); toast('完成了'); }
   else if(it.mode==='yearly'){
-    /* 每年的事：日子不动，只把它推到下一个周年（提前做完也不会跳掉一年） */
-    var b=parse(it.last||ymd(today())), mm=b.getMonth(), dd=b.getDate();
-    var y=today().getFullYear();
-    var c=new Date(y,mm,Math.min(dd,daysIn(y,mm)));
-    if(diff(today(),c)<=0){ y++; c=new Date(y,mm,Math.min(dd,daysIn(y,mm))); }
-    it.last=ymd(new Date(y-1,mm,Math.min(dd,daysIn(y-1,mm))));
+    /* 每年的事：存档里的月/日一个字都不动（2月29日不会因为今年不是闰年就被写成 28 号），
+       只在 dy 里记下「今年已经做过」，下次自然排到明年的同一天 */
+    if(!it.last || !parse(it.last||'').getTime()) it.last=ymd(today());
+    it.dy=String(today().getFullYear());
     toast('记下了，下次是 '+fmt(nextOf(it)));
   }
   else{ it.last=ymd(today()); toast('记下了，下次是 '+fmt(nextOf(it))); }
@@ -1074,7 +1078,14 @@ document.addEventListener('click',function(e){
     delete F._new; delete F._vh; delete F._domTouched;
     normalize(F);
     var ex=find(F.id);
-    if(ex){ var i=S.items.indexOf(ex); S.items[i]=F; }
+    if(ex){
+      /* 每年那件事的日子被改成别的月/日，今年「已经做过」就作废，重新按新日子数 */
+      if(F.mode==='yearly' && ex.mode==='yearly'){
+        var o=parse(ex.last||''), nw=parse(F.last||'');
+        if(!(o instanceof Date)||!isFinite(o.getTime())||o.getMonth()!==nw.getMonth()||o.getDate()!==nw.getDate()) delete F.dy;
+      } else delete F.dy;
+      var i=S.items.indexOf(ex); S.items[i]=F;
+    }
     else S.items.push(F);
     save(); closeSheet();
     /* 日历视图下把月份翻到它那一天，记完也能直接看见 */
