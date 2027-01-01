@@ -226,8 +226,10 @@ body{
 #sheet .pick{margin:0;padding:0;border:0}
 #sheet .tabs{padding-bottom:16px}
 
-/* 清单 / 日历 切换 */
-.vt{display:flex;gap:3px;padding:2px;background:var(--surface-2);border-radius:var(--r-chip);margin:2px 0 0}
+/* 清单 / 日历 切换：滚下去也钉在顶栏下面，随时能换 */
+.vt-wrap{position:sticky;top:calc(57px + env(safe-area-inset-top));z-index:20;
+  background:var(--bg);margin:0 calc(-1 * var(--pad-x));padding:2px var(--pad-x)}
+.vt{display:flex;gap:3px;padding:2px;background:var(--surface-2);border-radius:var(--r-chip);margin:0}
 .vt button{flex:1;height:44px;border:0;border-radius:10px;background:none;font-family:inherit;
   font-size:14px;line-height:20px;color:var(--ink-2);font-weight:500;cursor:pointer;
   transition:background 160ms var(--ease)}
@@ -245,8 +247,8 @@ body{
 .cal-h button:active{background:var(--surface-2)}
 .cal-w{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;padding:0 0 2px;
   font-size:11.5px;line-height:16px;font-weight:600;color:var(--ink-3);letter-spacing:.04em}
-.cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px 0}
-.dcell{position:relative;height:42px;border:0;background:none;font-family:inherit;padding:0;cursor:pointer;
+.cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:0}
+.dcell{position:relative;height:44px;border:0;background:none;font-family:inherit;padding:0;cursor:pointer;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:11px;
   font-size:15px;line-height:18px;color:var(--ink);font-variant-numeric:tabular-nums}
 .dcell.blank{visibility:hidden;cursor:default}
@@ -255,13 +257,14 @@ body{
 .dcell .dd i{width:5px;height:5px;border-radius:50%;flex:none}
 .dcell.today .dn{color:var(--main);font-weight:700}
 .dcell.today::after{content:'';position:absolute;inset:0;border:1px solid var(--main);border-radius:11px;
-  opacity:.5;pointer-events:none}
+  opacity:.8;pointer-events:none}
 .dcell.sel{background:var(--main)}
 .dcell.sel:active{background:var(--main-press)}
 .dcell.sel .dn{color:#fff;font-weight:700}
 .dcell.sel .dd i{background:#fff!important}
 /* 已经晚了的事在日历上只留一条路，点回清单 */
 .late-note{display:block;width:100%;margin-top:10px;padding:0 12px;min-height:44px;border:1px solid #E7C6C0;
+  box-shadow:inset 3px 0 0 var(--late);
   background:var(--late-tint);border-radius:var(--r-chip);color:var(--late);font-family:inherit;
   font-size:13.5px;line-height:20px;font-weight:600;text-align:center;cursor:pointer}
 .late-note:active{background:#F5DFDA}
@@ -504,8 +507,8 @@ function render(){
   }
 
   /* 清单 / 日历 两个看法，挑哪个下次打开还是哪个 */
-  h+='<div class="vt"><button data-act="view" data-v="list" class="'+(view==='list'?'on':'')+'">清单</button>'+
-     '<button data-act="view" data-v="cal" class="'+(view==='cal'?'on':'')+'">日历</button></div>';
+  h+='<div class="vt-wrap"><div class="vt"><button data-act="view" data-v="list" class="'+(view==='list'?'on':'')+'">清单</button>'+
+     '<button data-act="view" data-v="cal" class="'+(view==='cal'?'on':'')+'">日历</button></div></div>';
 
   if(view==='cal'){
     h+=calHTML();
@@ -683,9 +686,19 @@ function _step(d,it,dir){
     if(n>36500) n=36500;
     return addDays(d,n*dir);
   }
-  if(it.mode==='monthly') return addMonths(d,dir);
+  if(it.mode==='monthly'){
+    /* 每月几号永远按 dom 重算：2 月把它夹成 28 号以后不许从此变成 28 号 */
+    var b0=parse(it.last||ymd(today()));
+    var dom=parseInt(it.dom,10);
+    if(!(dom>=1)) dom=b0.getDate();
+    var t0=new Date(d.getFullYear(),d.getMonth()+dir,1);
+    var yy=t0.getFullYear(), mm=t0.getMonth();
+    return new Date(yy,mm,Math.min(dom,daysIn(yy,mm)));
+  }
   if(it.mode==='yearly'){
-    var y=d.getFullYear()+dir, m=d.getMonth(), dd=d.getDate();
+    /* 每年：月/日取「上次」那天，2月29日到闰年还是 29 号 */
+    var b1=parse(it.last||ymd(today()));
+    var y=d.getFullYear()+dir, m=b1.getMonth(), dd=b1.getDate();
     return new Date(y,m,Math.min(dd,daysIn(y,m)));
   }
   return null;
@@ -698,11 +711,13 @@ function occInMonth(it,y,m){
   var mStart=new Date(y,m,1), mEnd=new Date(y,m+1,0);
   var a=nextOf(it);
   if(a>mEnd) return out;
+  /* 上次做的那天不算「要做的事」：月初回填的场次只留还没做的 */
+  var base=(it.mode==='once')?null:parse(it.last||ymd(today()));
   var d=a, guard=0, p;
   while(guard++<400){ p=_step(d,it,-1); if(!p||isNaN(p.getTime())||p<mStart) break; d=p; }
   guard=0;
   while(d<=mEnd && guard++<400){
-    if(d>=mStart) out.push(new Date(d.getTime()));
+    if(d>=mStart && !(base && d<a && d.getTime()<=base.getTime())) out.push(new Date(d.getTime()));
     d=_step(d,it,1); if(!d) break;
   }
   return out;
@@ -937,6 +952,17 @@ document.addEventListener('click',function(e){
     var dsel=el.getAttribute('data-d');
     calSel=(calSel===dsel?'':dsel);
     var cy3=window.scrollY; render(); window.scrollTo(0,cy3);
+    /* 矮屏点完一天，当天清单常被底栏挡住——往上送一点，让它露出来 */
+    if(calSel){
+      var g0=document.querySelector('#app .grp');
+      if(g0){
+        var rb0=g0.getBoundingClientRect(), room=window.innerHeight-200;
+        if(rb0.top>room){
+          var dy=Math.min(rb0.top-room, Math.max(0,document.documentElement.scrollHeight-window.innerHeight-window.scrollY));
+          if(dy>2) window.scrollBy(0,dy);
+        }
+      }
+    }
     return;
   }
   if(act==='voice'){ voiceStart(); return; }
