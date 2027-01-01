@@ -51,7 +51,7 @@ body{
 .grp.now .grp-h{color:var(--today)}
 
 /* 卡片：日期 + 周期小标 单行两段式，等高 71 */
-.it{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);
+.it{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;background:var(--surface);border:1px solid var(--line);
   border-radius:var(--r-card);padding:12px;margin-bottom:8px;min-height:71px;box-shadow:var(--sh-card);
   cursor:pointer;transition:transform 90ms var(--ease),background 90ms var(--ease)}
 .it:active{transform:scale(.99);background:#FBF6EF}
@@ -64,6 +64,10 @@ body{
 .m .d{font-size:13px;line-height:19px;color:var(--ink-3);flex:none}
 .m .cyc{font-size:11.5px;line-height:16px;font-weight:500;color:var(--ink-3);background:var(--surface-2);
   border-radius:6px;padding:1px 6px;flex:none}
+/* 卡片最底一行：上次哪天做的 → 下次哪天，日历给不了这个 */
+.lt{flex:0 0 100%;min-width:0;margin-top:1px;font-size:12.5px;line-height:18px;color:var(--ink-2);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.lt b{color:var(--ink);font-weight:600}
 .cd{flex:none;width:52px;text-align:right;white-space:nowrap}
 .cd b{display:block;font-size:22px;line-height:24px;font-weight:700;color:var(--ink);
   letter-spacing:-.01em;font-variant-numeric:tabular-nums}
@@ -618,6 +622,20 @@ function cycleShort(it){
   return base;
 }
 
+/* 卡片最底一句：这件是按「上次做完那天」往后排的，不是日历上的死格子 */
+function fmtLt(d){
+  var t=today(), dy=d.getFullYear()-t.getFullYear();
+  var yw=dy===0?'':(dy===-1?'去年':(dy===1?'明年':d.getFullYear()+'年'));
+  return yw+(d.getMonth()+1)+'月'+d.getDate()+'日';
+}
+function lastNote(it){
+  if(!it) return '';
+  if(it.mode==='once') return '就这一次 · '+(it.done?'已经做完了':'<b>'+fmtLt(nextOf(it))+'</b>');
+  var b=parse(it.last||'');
+  if(!(b instanceof Date)||isNaN(b.getTime())) return '';
+  return '上次 '+fmtLt(b)+' → 下次 <b>'+fmtLt(nextOf(it))+'</b>';
+}
+
 function revealCard(id){
   var el=document.querySelector('#app .it[data-id="'+id+'"]');
   if(!el) return;
@@ -644,8 +662,9 @@ function cardHTML(r){
   return '<div class="it '+cls+'" data-act="open" data-id="'+x.id+'">'+
     '<div class="ic" style="background:'+c.cd+'">'+c.h+'</div>'+
     '<div class="bd"><div class="t">'+esc(x.title)+(x.who?' <span class="who">· '+esc(x.who)+'</span>':'')+'</div>'+
-    '<div class="m"><span class="d">'+fmtShort(r.n)+'</span><span class="cyc">'+cycleShort(x)+'</span></div></div>'+
-    '<div class="cd '+cdc+'"><b>'+num+'</b><span>'+unit+'</span></div></div>';
+    '<div class="m"><span class="cyc">'+cycleShort(x)+'</span></div></div>'+
+    '<div class="cd '+cdc+'"><b>'+num+'</b><span>'+unit+'</span></div>'+
+    '<div class="lt">'+lastNote(x)+'</div></div>';
 }
 
 /* ---------- 弹层 ---------- */
@@ -872,6 +891,10 @@ function sheetItem(id){
      '<div class="ic" style="background:'+c.cd+'">'+c.h+'</div>'+
      '<div><div style="font-size:15px;font-weight:600">'+(left<0?(0-left)+' 天前就该做了':left===0?'今天要做':left+' 天后')+'</div>'+
      '<div style="font-size:12.5px;color:var(--ink-3)">'+(it.mode==='once'?'定在 ':'下次 ')+fmt(n)+' · '+cyc+'</div></div></div>';
+  if(it.mode!=='once'){
+    h+='<div style="font-size:12.5px;line-height:18px;color:var(--ink-3);margin:-6px 0 14px">'+
+       '点了「今天做完了」，「下次」就从那一天往后数——早做早排，晚做晚排，不像日历那样钉死几号。</div>';
+  }
   h+='<button class="sub" data-act="did" data-id="'+it.id+'">今天做完了</button>';
   h+='<button class="sub ghost" style="margin-top:9px" data-act="edit" data-id="'+it.id+'">改一下</button>';
   h+='<button class="sub ghost danger" style="margin-top:9px" data-act="del" data-id="'+it.id+'">删掉</button>';
