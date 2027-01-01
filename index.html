@@ -62,11 +62,11 @@ body{
 .who{color:var(--ink-2);font-weight:500;font-size:14px}
 .m{display:flex;align-items:center;gap:6px;margin-top:3px;white-space:nowrap;overflow:hidden}
 .m .d{font-size:13px;line-height:19px;color:var(--ink-3);flex:none}
-.m .cyc{font-size:11.5px;line-height:16px;font-weight:500;color:var(--ink-3);background:var(--surface-2);
+.m .cyc{font-size:11.5px;line-height:16px;font-weight:500;color:var(--ink-2);background:var(--surface-2);
   border-radius:6px;padding:1px 6px;flex:none}
 /* 卡片最底一行：上次哪天做的 → 下次哪天，日历给不了这个 */
 .lt{flex:0 0 100%;min-width:0;margin-top:1px;font-size:12.5px;line-height:18px;color:var(--ink-2);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+  white-space:normal;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .lt b{color:var(--ink);font-weight:600}
 .cd{flex:none;width:52px;text-align:right;white-space:nowrap}
 .cd b{display:block;font-size:22px;line-height:24px;font-weight:700;color:var(--ink);
@@ -426,25 +426,22 @@ function _nextOf(it){
     return c;
   }
   if(it.mode==='yearly'){
-    var y2=base.getFullYear()+1, m2=base.getMonth(), d2=base.getDate();
-    return new Date(y2,m2,Math.min(d2,daysIn(y2,m2)));
+    /* 每年：按存档里那天的月/日找下一次，只往未来找，不改存档 */
+    var m2=base.getMonth(), d2=base.getDate();
+    var y2=base.getFullYear(), guard=0;
+    var c2=new Date(y2,m2,Math.min(d2,daysIn(y2,m2)));
+    while(diff(today(),c2)<=0 && guard++<200){
+      y2++;
+      c2=new Date(y2,m2,Math.min(d2,daysIn(y2,m2)));
+    }
+    return c2;
   }
   return addDays(base,30);
 }
 
-/* 每年一次：填进来的日子若已经过去，先推到最近的下一次，
-   免得生日写成出生日期后显示「晚了几年」 */
-function normalize(it){
-  if(!it || it.mode!=='yearly') return it;
-  var t=today(), guard=0;
-  while(diff(t,nextOf(it))<0 && guard<300){
-    var b=parse(it.last||ymd(t));
-    var y=b.getFullYear()+1, m=b.getMonth(), d=b.getDate();
-    it.last=ymd(new Date(y,m,Math.min(d,daysIn(y,m))));
-    guard++;
-  }
-  return it;
-}
+/* 每年的事不再偷偷改存档里的「上次」：找下一次由 _nextOf 往未来推，
+   2月29日这种日子放进去是 29 就一直记得是 29，闰年照样落在 29 号 */
+function normalize(it){ return it; }
 
 function cycleText(it){
   var base=cycleName(it.mode,it.every);
@@ -619,10 +616,15 @@ function fmtShort(d){
 function cycleShort(it){
   var base=cycleName(it.mode,it.every);
   if(it.mode==='monthly') return base+' '+(it.dom||parse(it.last||ymd(today())).getDate())+' 号';
+  if(it.mode==='yearly'){
+    var b=parse(it.last||ymd(today()));
+    return base+' '+(b.getMonth()+1)+'月'+b.getDate()+'日';
+  }
   return base;
 }
 
-/* 卡片最底一句：这件是按「上次做完那天」往后排的，不是日历上的死格子 */
+/* 卡片最底一句：这件是按「上次做完那天」往后排的，不是日历上的死格子。
+   每年的事日子是固定的，没有诚实的「上次」可写，就不写。 */
 function fmtLt(d){
   var t=today(), dy=d.getFullYear()-t.getFullYear();
   var yw=dy===0?'':(dy===-1?'去年':(dy===1?'明年':d.getFullYear()+'年'));
@@ -630,10 +632,12 @@ function fmtLt(d){
 }
 function lastNote(it){
   if(!it) return '';
-  if(it.mode==='once') return '就这一次 · '+(it.done?'已经做完了':'<b>'+fmtLt(nextOf(it))+'</b>');
+  if(it.mode==='once') return '定在 <b>'+fmtLt(nextOf(it))+'</b>';
+  if(it.mode==='yearly') return '';
   var b=parse(it.last||'');
   if(!(b instanceof Date)||isNaN(b.getTime())) return '';
-  return '上次 '+fmtLt(b)+' → 下次 <b>'+fmtLt(nextOf(it))+'</b>';
+  var n=nextOf(it), late=(diff(today(),n)<0);
+  return '上次 '+fmtLt(b)+' → '+(late?'原定 ':'下次 ')+'<b>'+fmtLt(n)+'</b>';
 }
 
 function revealCard(id){
@@ -659,12 +663,13 @@ function cardHTML(r){
   if(r.left<0){ num=0-r.left; unit='天前'; }
   else if(r.left===0){ num='今天'; unit=''; }
   else { num=r.left; unit='天后'; }
+  var ln=lastNote(x);
   return '<div class="it '+cls+'" data-act="open" data-id="'+x.id+'">'+
     '<div class="ic" style="background:'+c.cd+'">'+c.h+'</div>'+
     '<div class="bd"><div class="t">'+esc(x.title)+(x.who?' <span class="who">· '+esc(x.who)+'</span>':'')+'</div>'+
     '<div class="m"><span class="cyc">'+cycleShort(x)+'</span></div></div>'+
     '<div class="cd '+cdc+'"><b>'+num+'</b><span>'+unit+'</span></div>'+
-    '<div class="lt">'+lastNote(x)+'</div></div>';
+    (ln?'<div class="lt">'+ln+'</div>':'')+'</div>';
 }
 
 /* ---------- 弹层 ---------- */
@@ -730,13 +735,13 @@ function occInMonth(it,y,m){
   var mStart=new Date(y,m,1), mEnd=new Date(y,m+1,0);
   var a=nextOf(it);
   if(a>mEnd) return out;
-  /* 上次做的那天不算「要做的事」：月初回填的场次只留还没做的 */
-  var base=(it.mode==='once')?null:parse(it.last||ymd(today()));
+  /* 只画「下一次」及往后的场次：上次做之前的日子不算要做的事，
+     每年的事也因此不会在往年的月份里冒出过期的点 */
   var d=a, guard=0, p;
-  while(guard++<400){ p=_step(d,it,-1); if(!p||isNaN(p.getTime())||p<mStart) break; d=p; }
+  while(guard++<4000){ p=_step(d,it,-1); if(!p||isNaN(p.getTime())||p<mStart) break; d=p; }
   guard=0;
-  while(d<=mEnd && guard++<400){
-    if(d>=mStart && !(base && d<a && d.getTime()<=base.getTime())) out.push(new Date(d.getTime()));
+  while(d<=mEnd && guard++<4000){
+    if(d>=mStart && d.getTime()>=a.getTime()) out.push(new Date(d.getTime()));
     d=_step(d,it,1); if(!d) break;
   }
   return out;
@@ -892,8 +897,16 @@ function sheetItem(id){
      '<div><div style="font-size:15px;font-weight:600">'+(left<0?(0-left)+' 天前就该做了':left===0?'今天要做':left+' 天后')+'</div>'+
      '<div style="font-size:12.5px;color:var(--ink-3)">'+(it.mode==='once'?'定在 ':'下次 ')+fmt(n)+' · '+cyc+'</div></div></div>';
   if(it.mode!=='once'){
-    h+='<div style="font-size:12.5px;line-height:18px;color:var(--ink-3);margin:-6px 0 14px">'+
-       '点了「今天做完了」，「下次」就从那一天往后数——早做早排，晚做晚排，不像日历那样钉死几号。</div>';
+    var say;
+    if(it.mode==='monthly'){
+      var dm=parseInt(it.dom,10)||parse(it.last||ymd(today())).getDate();
+      say='每月 '+dm+' 号是固定的：点了「今天做完了」只把这一轮划掉，下次还是 '+dm+' 号。';
+    }else if(it.mode==='yearly'){
+      say='每年就这一天：今年做完了，下次排到明年的这一天。';
+    }else{
+      say='点了「今天做完了」，「下次」就从那一天往后数——早做早排，晚做晚排，不像日历那样钉死几号。';
+    }
+    h+='<div style="font-size:12.5px;line-height:18px;color:var(--ink-2);margin:-6px 0 14px">'+say+'</div>';
   }
   h+='<button class="sub" data-act="did" data-id="'+it.id+'">今天做完了</button>';
   h+='<button class="sub ghost" style="margin-top:9px" data-act="edit" data-id="'+it.id+'">改一下</button>';
