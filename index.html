@@ -642,7 +642,9 @@ function lastNote(it){
   var b=parse(it.last||'');
   if(!(b instanceof Date)||isNaN(b.getTime())) return '';
   var n=nextOf(it), late=(diff(today(),n)<0);
-  return '上次 <span class="d">'+fmtLt(b)+'</span> → '+(late?'原定 ':'下次 ')+'<b class="d">'+fmtLt(n)+'</b>';
+  /* 箭头和「原定/下次」跟着日期一起换行，别让「→ 原定」孤零零挂在行尾 */
+  return '上次 <span class="d">'+fmtLt(b)+'</span> '+
+    '<span class="d">→ '+(late?'原定 ':'下次 ')+'<b>'+fmtLt(n)+'</b></span>';
 }
 
 function revealCard(id){
